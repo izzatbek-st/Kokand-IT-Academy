@@ -1,6 +1,11 @@
 import re
+from pathlib import Path
 
-with open('static/website1.html', 'r', encoding='utf-8') as f:
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+HTML_FILE = PROJECT_ROOT / 'static' / 'website1.html'
+
+with HTML_FILE.open('r', encoding='utf-8') as f:
     html = f.read()
 
 # Fix incorrectly placed AOS tags
@@ -18,5 +23,5 @@ replacements = [
 for old, new in replacements:
     html = html.replace(old, new)
 
-with open('static/website1.html', 'w', encoding='utf-8') as f:
+with HTML_FILE.open('w', encoding='utf-8') as f:
     f.write(html)

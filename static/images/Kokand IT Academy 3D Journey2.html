@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kokand IT Academy — Jonli 3D Kampus (O'quvchining Yo'li)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #060a14;
+            color: #f8fafc;
+            user-select: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        .glass {
+            background: rgba(10, 15, 30, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+        }
+        input[type="range"]#timeline {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]#timeline::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        input[type="range"]#timeline::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #22d3ee;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 12px rgba(34, 211, 238, 0.95);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]#timeline::-webkit-slider-thumb:hover {
+            transform: scale(1.22);
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .subtitle-anim {
+            animation: fadeSlideUp 0.4s ease forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Bottom HUD: Subtitles & Video Player Controls -->
+    <footer class="fixed bottom-0 left-0 right-0 z-10 p-3 sm:p-5 pointer-events-none">
+        <div class="max-w-4xl mx-auto flex flex-col gap-3">
+            <!-- Animated Uzbek Subtitle -->
+            <div class="flex justify-center">
+                <div id="subtitle-box" class="glass rounded-2xl px-5 py-2.5 sm:px-6 sm:py-3 text-center max-w-2xl border-cyan-500/30">
+                    <span id="subtitle-stage" class="text-[10px] sm:text-[11px] uppercase tracking-widest font-bold text-cyan-400 block mb-0.5">
+                        1-xona • Qabulxona
+                    </span>
+                    <p id="subtitle-text" class="text-xs sm:text-sm md:text-base font-medium text-white leading-snug subtitle-anim">
+                        O'quvchi "Kokand IT Academy"ning zamonaviy qabulxonasiga kirib, ro'yxatdan o'tmoqda...
+                    </p>
+                </div>
+            </div>
+
+            <!-- Video Player Control Bar -->
+            <div class="glass rounded-2xl p-3 sm:px-4 sm:py-3 pointer-events-auto flex flex-col gap-2.5">
+                <!-- Progress Timeline -->
+                <div class="relative flex items-center gap-3">
+                    <span id="time-current" class="text-[11px] sm:text-xs font-mono text-cyan-300 w-10 text-right">00:00</span>
+                    <div class="relative flex-1 flex items-center">
+                        <!-- Chapter divider ticks -->
+                        <div class="absolute inset-x-0 flex justify-between pointer-events-none px-0.5 opacity-60">
+                            <span class="w-0.5 h-2.5 bg-white/40 rounded"></span>
+                            <span class="w-0.5 h-2.5 bg-white/40 rounded"></span>
+                            <span class="w-0.5 h-2.5 bg-white/40 rounded"></span>
+                            <span class="w-0.5 h-2.5 bg-white/40 rounded"></span>
+                            <span class="w-0.5 h-2.5 bg-white/40 rounded"></span>
+                        </div>
+                        <input id="timeline" type="range" min="0" max="40" step="0.05" value="0" class="w-full relative z-10">
+                    </div>
+                    <span class="text-[11px] sm:text-xs font-mono text-slate-400 w-10">00:40</span>
+                </div>
+
+                <!-- Buttons Row -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <!-- Play / Pause -->
+                        <button id="btn-play" onclick="togglePlay()" class="flex items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-lg shadow-cyan-500/25 transition active:scale-95">
+                            <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+                            <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            <span id="play-label">Pauza</span>
+                        </button>
+
+                        <!-- Restart -->
+                        <button onclick="restartVideo()" class="bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 active:scale-95" title="Boshidan ko'rish">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            <span class="hidden sm:inline">Qayta</span>
+                        </button>
+
+                        <!-- Speed Toggle -->
+                        <button id="btn-speed" onclick="cycleSpeed()" class="bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 font-mono font-bold text-xs px-3 py-2 rounded-xl transition active:scale-95" title="Ijro tezligi">
+                            1x
+                        </button>
+                    </div>
+
+                    <!-- Camera Mode Toggle -->
+                    <div class="flex items-center gap-2">
+                        <button id="btn-cam" onclick="toggleCameraMode()" class="bg-white/10 hover:bg-white/20 border border-white/15 text-cyan-200 text-xs font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                            <span id="cam-label">Avto-kamera: Yoqilgan</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /* =====================================================================
+           KOKAND IT ACADEMY — LIVING 3D MULTI-ROOM CAMPUS
+           4 Real Enclosed Rooms along X-axis connected by Glass Partitions & Hallway
+           ===================================================================== */
+
+        const TOTAL_DURATION = 40;
+        const chapters = [
+            {
+                start: 0, end: 10,
+                stage: "1-xona • Qabulxona (Reception Lobby)",
+                text: "O'quvchi \"Kokand IT Academy\"ning zamonaviy qabulxonasiga kirib, ma'muriyatda ro'yxatdan o'tmoqda."
+            },
+            {
+                start: 10, end: 20,
+                stage: "2-xona • Kompyuter savodxonligi sinfxonasi",
+                text: "Haqiqiy sinfxonada o'qituvchi va sinfdoshlar bilan birga Word, Excel va Windows amaliyotini o'rganmoqda."
+            },
+            {
+                start: 20, end: 30,
+                stage: "3-xona • Dasturlash laboratoriyasi",
+                text: "Dasturchilar bilan to'la laboratoriyada dual-monitorli stolda Python, React va Backend kodlarini yozmoqda."
+            },
+            {
+                start: 30, end: 40,
+                stage: "4-xona • Taqdirlash zali va IT Ofis",
+                text: "O'quvchi oltin sertifikat bilan taqdirlanib, qo'shni TECH CORP ofisida dasturchi sifatida ish boshlamoqda!"
+            }
+        ];
+
+        let currentTime = 0;
+        let isPlaying = true;
+        let autoCamera = true;
+        let playbackSpeed = 1;
+        const speedOptions = [1, 1.5, 2];
+        let speedIndex = 0;
+        let currentChapterIdx = -1;
+        let lastFrameTime = performance.now();
+
+        // Animated NPC registries
+        const seatedNPCs = [];
+        const clappingNPCs = [];
+        const serverLEDs = [];
+
+        // --- Three.js Core Setup ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1224);
+        scene.fog = new THREE.FogExp2(0x0b1224, 0.0085);
+
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 180);
+        camera.position.set(-28, 4.2, 8.8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.22;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.03;
+        controls.minDistance = 2.5;
+        controls.maxDistance = 58;
+        controls.enabled = false;
+
+        /* =====================================================================
+           PROCEDURAL CANVAS TEXTURES (NO EXTERNAL IMAGES)
+           ===================================================================== */
+        function createTileTexture(bg = '#cbd5e1', line = '#94a3b8', repeatX = 8, repeatY = 8) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 256, 256);
+            ctx.strokeStyle = line;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(2, 2, 252, 252);
+            ctx.beginPath();
+            ctx.moveTo(128, 0); ctx.lineTo(128, 256);
+            ctx.moveTo(0, 128); ctx.lineTo(256, 128);
+            ctx.stroke();
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(repeatX, repeatY);
+            return tex;
+        }
+
+        function createWoodTexture(base = '#5c4033', grain = '#4a3228', repeatX = 4, repeatY = 4) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = base;
+            ctx.fillRect(0, 0, 256, 256);
+            ctx.fillStyle = grain;
+            for (let y = 0; y < 256; y += 32) {
+                ctx.fillRect(0, y, 256, 2);
+                ctx.globalAlpha = 0.25;
+                ctx.fillRect(0, y + 10, 256, 6);
+                ctx.globalAlpha = 1;
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(repeatX, repeatY);
+            return tex;
+        }
+
+        function createSignTexture(title, subtitle = "", bg = "#0f172a", fg = "#ffffff", border = "#22d3ee", w = 768, h = 200) {
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, w, h);
+            if (border) {
+                ctx.strokeStyle = border;
+                ctx.lineWidth = 10;
+                ctx.strokeRect(6, 6, w - 12, h - 12);
+            }
+            ctx.fillStyle = fg;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (subtitle) {
+                ctx.font = '800 50px Inter, Arial, sans-serif';
+                ctx.fillText(title, w / 2, h * 0.4);
+                ctx.fillStyle = '#bae6fd';
+                ctx.font = '600 28px Inter, Arial, sans-serif';
+                ctx.fillText(subtitle, w / 2, h * 0.72);
+            } else {
+                ctx.font = '800 54px Inter, Arial, sans-serif';
+                ctx.fillText(title, w / 2, h / 2);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            return tex;
+        }
+
+        function createOfficeScreenTexture(type = 'excel') {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 160;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, 256, 160);
+            if (type === 'excel') {
+                ctx.fillStyle = '#10b981'; ctx.fillRect(0, 0, 256, 26);
+                ctx.strokeStyle = '#cbd5e1';
+                for (let x = 0; x < 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 26); ctx.lineTo(x, 160); ctx.stroke(); }
+                for (let y = 26; y < 160; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+                ctx.fillStyle = '#34d399'; ctx.fillRect(160, 70, 20, 60);
+                ctx.fillStyle = '#3b82f6'; ctx.fillRect(190, 50, 20, 80);
+                ctx.fillStyle = '#f59e0b'; ctx.fillRect(220, 90, 20, 40);
+            } else if (type === 'word') {
+                ctx.fillStyle = '#2563eb'; ctx.fillRect(0, 0, 256, 26);
+                ctx.fillStyle = '#94a3b8';
+                for (let y = 42; y < 140; y += 14) { ctx.fillRect(28, y, y % 28 === 0 ? 180 : 140, 6); }
+            } else {
+                ctx.fillStyle = '#0ea5e9'; ctx.fillRect(0, 0, 256, 160);
+                ctx.fillStyle = '#e0f2fe'; ctx.fillRect(24, 30, 80, 52);
+                ctx.fillStyle = '#f97316'; ctx.fillRect(120, 30, 110, 52);
+                ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 140, 256, 20);
+            }
+            return new THREE.CanvasTexture(c);
+        }
+
+        function createCodeScreenTexture(variant = 0) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 160;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0b1020';
+            ctx.fillRect(0, 0, 256, 160);
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 42, 160);
+            ctx.fillStyle = '#111827'; ctx.fillRect(42, 0, 214, 20);
+            const colors = variant === 0
+                ? ['#38bdf8', '#c084fc', '#34d399', '#fbbf24']
+                : ['#f472b6', '#22d3ee', '#a3e635', '#f8fafc'];
+            for (let y = 30; y < 148; y += 12) {
+                const indent = (y % 36 === 0) ? 18 : 6;
+                ctx.fillStyle = colors[(y / 12 | 0) % colors.length];
+                ctx.fillRect(48 + indent, y, 36 + ((y * 17) % 110), 5);
+            }
+            return new THREE.CanvasTexture(c);
+        }
+
+        /* =====================================================================
+           GLOBAL LIGHTING
+           ===================================================================== */
+        const hemiLight = new THREE.HemisphereLight(0xeef6ff, 0x1e293b, 0.95);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfffbeb, 0.75);
+        sunLight.position.set(12, 28, 22);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.left = -45;
+        sunLight.shadow.camera.right = 45;
+        sunLight.shadow.camera.top = 25;
+        sunLight.shadow.camera.bottom = -25;
+        scene.add(sunLight);
+
+        /* =====================================================================
+           CAMPUS ARCHITECTURE SHELL (4 ENCLOSED ROOMS + HALLWAY)
+           Rooms along X:
+           Room 1 (Reception):       x = -36 to -18  (center -27, width 18)
+           Room 2 (Comp Literacy):   x = -18 to   0  (center  -9, width 18)
+           Room 3 (Programming Lab): x =   0 to  18  (center   9, width 18)
+           Room 4 (Grad & TechCorp): x =  18 to  38  (center  28, width 20)
+           Z depth: Back wall at z = -8, Glass hallway wall at z = 3.2,
+                    Hallway corridor z = 3.2 to 7.2
+           Ceiling height: y = 6.2
+           ===================================================================== */
+        const ceilingH = 6.2;
+        const backZ = -8.0;
+        const frontGlassZ = 3.2;
+        const hallwayFrontZ = 7.4;
+
+        // Shared Hallway Floor (sleek marble)
+        const hallwayFloor = new THREE.Mesh(
+            new THREE.PlaneGeometry(76, 4.4),
+            new THREE.MeshStandardMaterial({ map: createTileTexture('#e2e8f0', '#cbd5e1', 18, 2), roughness: 0.25, metalness: 0.1 })
+        );
+        hallwayFloor.rotation.x = -Math.PI / 2;
+        hallwayFloor.position.set(1, 0.01, 5.2);
+        hallwayFloor.receiveShadow = true;
+        scene.add(hallwayFloor);
+
+        // Glowing subtle strip along hallway
+        const hallStrip = new THREE.Mesh(
+            new THREE.PlaneGeometry(74, 0.18),
+            new THREE.MeshBasicMaterial({ color: 0x06b6d4 })
+        );
+        hallStrip.rotation.x = -Math.PI / 2;
+        hallStrip.position.set(1, 0.025, 4.6);
+        scene.add(hallStrip);
+
+        // Shared reusable materials
+        const glassMat = new THREE.MeshStandardMaterial({
+            color: 0xbae6fd,
+            transparent: true,
+            opacity: 0.16,
+            roughness: 0.08,
+            metalness: 0.65,
+            depthWrite: false
+        });
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.6 });
+        const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+        const ledPanelMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+        // Helper: Build Room Box (floor, back wall, ceiling w/ LED panels, glass partition w/ doorway)
+        function buildRoomShell(centerX, width, floorMat, wallColor, ledColor = 0xffffff, roomLightColor = 0xffffff, lightIntensity = 1.6) {
+            const group = new THREE.Group();
+            const depth = frontGlassZ - backZ; // 11.2
+            const centerZ = (backZ + frontGlassZ) / 2;
+
+            // Floor
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.set(centerX, 0, centerZ);
+            floor.receiveShadow = true;
+            group.add(floor);
+
+            // Back Wall
+            const bWall = new THREE.Mesh(
+                new THREE.BoxGeometry(width, ceilingH, 0.3),
+                new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.75 })
+            );
+            bWall.position.set(centerX, ceilingH / 2, backZ);
+            bWall.receiveShadow = true;
+            group.add(bWall);
+
+            // Ceiling (high enough & translucent from above? Better solid with LED panels, open front for clear camera)
+            const ceil = new THREE.Mesh(new THREE.BoxGeometry(width, 0.25, depth + 4), ceilingMat);
+            ceil.position.set(centerX, ceilingH, centerZ + 2);
+            group.add(ceil);
+
+            // LED Ceiling Light Panels
+            const pMat = new THREE.MeshBasicMaterial({ color: ledColor });
+            [-width * 0.28, width * 0.28].forEach(ox => {
+                const panel = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.34, 0.9), pMat);
+                panel.rotation.x = Math.PI / 2;
+                panel.position.set(centerX + ox, ceilingH - 0.14, centerZ);
+                group.add(panel);
+            });
+
+            // Interior Point Light
+            const ptLight = new THREE.PointLight(roomLightColor, lightIntensity, 24);
+            ptLight.position.set(centerX, ceilingH - 1.2, centerZ + 1.0);
+            group.add(ptLight);
+
+            // Front Glass Hallway Wall with Doorway Frame (center-left)
+            const doorWidth = 2.6;
+            const leftGlassW = width * 0.45 - doorWidth / 2;
+            const rightGlassW = width - leftGlassW - doorWidth;
+            const leftX = centerX - width / 2 + leftGlassW / 2;
+            const rightX = centerX + width / 2 - rightGlassW / 2;
+
+            const gLeft = new THREE.Mesh(new THREE.BoxGeometry(leftGlassW, ceilingH - 0.4, 0.08), glassMat);
+            gLeft.position.set(leftX, ceilingH / 2, frontGlassZ);
+            group.add(gLeft);
+
+            const gRight = new THREE.Mesh(new THREE.BoxGeometry(rightGlassW, ceilingH - 0.4, 0.08), glassMat);
+            gRight.position.set(rightX, ceilingH / 2, frontGlassZ);
+            group.add(gRight);
+
+            // Doorframe Mullions
+            const doorCenterX = centerX - width / 2 + leftGlassW + doorWidth / 2;
+            [-doorWidth / 2, doorWidth / 2].forEach(dx => {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, ceilingH, 0.18), frameMat);
+                post.position.set(doorCenterX + dx, ceilingH / 2, frontGlassZ);
+                group.add(post);
+            });
+            const header = new THREE.Mesh(new THREE.BoxGeometry(doorWidth + 0.3, 1.3, 0.18), frameMat);
+            header.position.set(doorCenterX, ceilingH - 0.65, frontGlassZ);
+            group.add(header);
+
+            scene.add(group);
+        }
+
+        // Glass Divider Walls between rooms (with open archway along hallway)
+        [-18, 0, 18].forEach(xPos => {
+            const divGlass = new THREE.Mesh(new THREE.BoxGeometry(0.12, ceilingH, frontGlassZ - backZ), glassMat);
+            divGlass.position.set(xPos, ceilingH / 2, (backZ + frontGlassZ) / 2);
+            scene.add(divGlass);
+
+            const postFront = new THREE.Mesh(new THREE.BoxGeometry(0.24, ceilingH, 0.24), frameMat);
+            postFront.position.set(xPos, ceilingH / 2, frontGlassZ);
+            scene.add(postFront);
+
+            const postBack = new THREE.Mesh(new THREE.BoxGeometry(0.24, ceilingH, 0.24), frameMat);
+            postBack.position.set(xPos, ceilingH / 2, backZ);
+            scene.add(postBack);
+        });
+
+        /* =====================================================================
+           REUSABLE FURNITURE & CHARACTER BUILDERS
+           ===================================================================== */
+        function createCharacter(shirtColor = 0x06b6d4, pantsColor = 0x1e293b, hairColor = 0x111827) {
+            const root = new THREE.Group();
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.96, 0.38), new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.55 }));
+            torso.position.y = 1.42; torso.castShadow = true; root.add(torso);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 }));
+            head.position.y = 2.18; head.castShadow = true; root.add(head);
+
+            const hair = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.16, 0.52), new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.8 }));
+            hair.position.y = 2.42; root.add(hair);
+
+            const armGeo = new THREE.BoxGeometry(0.2, 0.78, 0.2);
+            const armMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.55 });
+            const leftArm = new THREE.Group(); leftArm.position.set(-0.46, 1.82, 0);
+            const laM = new THREE.Mesh(armGeo, armMat); laM.position.y = -0.34; laM.castShadow = true; leftArm.add(laM); root.add(leftArm);
+
+            const rightArm = new THREE.Group(); rightArm.position.set(0.46, 1.82, 0);
+            const raM = new THREE.Mesh(armGeo, armMat); raM.position.y = -0.34; raM.castShadow = true; rightArm.add(raM); root.add(rightArm);
+
+            const legGeo = new THREE.BoxGeometry(0.24, 0.86, 0.24);
+            const legMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.75 });
+            const leftLeg = new THREE.Group(); leftLeg.position.set(-0.18, 0.94, 0);
+            const llM = new THREE.Mesh(legGeo, legMat); llM.position.y = -0.43; llM.castShadow = true; leftLeg.add(llM); root.add(leftLeg);
+
+            const rightLeg = new THREE.Group(); rightLeg.position.set(0.18, 0.94, 0);
+            const rlM = new THREE.Mesh(legGeo, legMat); rlM.position.y = -0.43; rlM.castShadow = true; rightLeg.add(rlM); root.add(rightLeg);
+
+            return { root, leftArm, rightArm, leftLeg, rightLeg, torso, head };
+        }
+
+        function createPlant(x, z, scale = 1) {
+            const g = new THREE.Group();
+            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.65, 10), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+            pot.position.y = 0.325; pot.castShadow = true; g.add(pot);
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.8, 6), new THREE.MeshStandardMaterial({ color: 0x3f6212 }));
+            stem.position.y = 0.95; g.add(stem);
+            [
+                [0, 1.35, 0, 0.55], [0.28, 1.15, 0.2, 0.36], [-0.28, 1.2, -0.15, 0.38]
+            ].forEach(([lx, ly, lz, r]) => {
+                const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.75 }));
+                leaf.position.set(lx, ly, lz); leaf.castShadow = true; g.add(leaf);
+            });
+            g.scale.setScalar(scale);
+            g.position.set(x, 0, z);
+            scene.add(g);
+        }
+
+        function createWorkstation(x, z, screenTex, dualMonitor = false, withNPC = false, npcShirt = 0x3b82f6, deskColor = 0x334155) {
+            const g = new THREE.Group();
+            g.position.set(x, 0, z);
+
+            // Desk top
+            const top = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.1, 1.1), new THREE.MeshStandardMaterial({ color: deskColor, roughness: 0.35, metalness: 0.2 }));
+            top.position.y = 1.02; top.castShadow = true; top.receiveShadow = true; g.add(top);
+
+            // Legs
+            const legGeo = new THREE.BoxGeometry(0.08, 1.02, 0.08);
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6 });
+            [[-0.95, -0.45], [0.95, -0.45], [-0.95, 0.45], [0.95, 0.45]].forEach(([lx, lz]) => {
+                const l = new THREE.Mesh(legGeo, legMat); l.position.set(lx, 0.51, lz); g.add(l);
+            });
+
+            // PC Tower
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.58, 0.54), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+            tower.position.set(0.84, 1.36, -0.15); g.add(tower);
+
+            // Keyboard
+            const kb = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.22), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+            kb.position.set(-0.08, 1.08, 0.26); g.add(kb);
+
+            // Monitors
+            const offsets = dualMonitor ? [-0.46, 0.46] : [-0.08];
+            offsets.forEach((ox, idx) => {
+                const stand = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.32, 0.09), new THREE.MeshStandardMaterial({ color: 0x020617 }));
+                stand.position.set(ox, 1.22, -0.26); g.add(stand);
+
+                const frame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.54, 0.05), new THREE.MeshStandardMaterial({ color: 0x020617 }));
+                frame.position.set(ox, 1.54, -0.24); g.add(frame);
+
+                const tex = Array.isArray(screenTex) ? screenTex[idx % screenTex.length] : screenTex;
+                const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.79, 0.47), new THREE.MeshBasicMaterial({ map: tex }));
+                scr.position.set(ox, 1.54, -0.21); g.add(scr);
+            });
+
+            // Ergonomic Office Chair
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.1, 0.62), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+            seat.position.set(0, 0.56, 0.78); g.add(seat);
+            const back = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.08), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+            back.position.set(0, 0.96, 1.06); g.add(back);
+
+            scene.add(g);
+
+            if (withNPC) {
+                const npc = createCharacter(npcShirt, 0x1e293b, (x * 7) % 2 === 0 ? 0x111827 : 0x451a03);
+                npc.root.position.set(x, -0.18, z + 0.72);
+                npc.root.rotation.y = Math.PI;
+                npc.leftLeg.rotation.x = -1.25;
+                npc.rightLeg.rotation.x = -1.25;
+                npc.leftArm.rotation.x = -1.0;
+                npc.rightArm.rotation.x = -1.0;
+                scene.add(npc.root);
+                seatedNPCs.push({ char: npc, phase: Math.random() * Math.PI * 2 });
+            }
+        }
+
+        /* =====================================================================
+           ROOM 1: QABULXONA (Reception Lobby)  [center x = -27]
+           ===================================================================== */
+        buildRoomShell(-27, 18,
+            new THREE.MeshStandardMaterial({ map: createTileTexture('#f1f5f9', '#cbd5e1', 8, 5), roughness: 0.22, metalness: 0.1 }),
+            0x1e293b, 0xfffbeb, 0xe0f2fe, 1.8
+        );
+
+        // Main Logo Sign
+        const r1Sign = new THREE.Mesh(
+            new THREE.PlaneGeometry(10.5, 2.5),
+            new THREE.MeshBasicMaterial({ map: createSignTexture("KOKAND IT ACADEMY", "ZAMONAVIY KASBLAR MARKAZI", "#0c4a6e", "#ffffff", "#22d3ee") })
+        );
+        r1Sign.position.set(-27, 4.1, backZ + 0.18);
+        scene.add(r1Sign);
+
+        // Reception Counter
+        const recCounter = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.32, 1.4), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28 }));
+        recCounter.position.set(-27, 0.66, -3.2); recCounter.castShadow = true; scene.add(recCounter);
+        const recWood = new THREE.Mesh(new THREE.BoxGeometry(5.65, 0.16, 1.52), new THREE.MeshStandardMaterial({ map: createWoodTexture('#854d0e', '#713f12') }));
+        recWood.position.set(-27, 1.35, -3.2); scene.add(recWood);
+        const recLed = new THREE.Mesh(new THREE.BoxGeometry(5.62, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+        recLed.position.set(-27, 0.2, -2.48); scene.add(recLed);
+
+        // Receptionist NPC
+        const receptionist = createCharacter(0x6366f1, 0x0f172a, 0x451a03);
+        receptionist.root.position.set(-27, 0, -4.6);
+        scene.add(receptionist.root);
+
+        // Waiting Lounge Sofa & Coffee Table
+        const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.55, 1.2), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }));
+        sofaBase.position.set(-32.2, 0.28, -5.8); sofaBase.castShadow = true; scene.add(sofaBase);
+        const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.9, 0.3), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        sofaBack.position.set(-32.2, 0.72, -6.3); scene.add(sofaBack);
+        const coffeeTable = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.48, 0.95), new THREE.MeshStandardMaterial({ map: createWoodTexture('#78350f', '#451a03') }));
+        coffeeTable.position.set(-32.2, 0.24, -4.1); scene.add(coffeeTable);
+
+        // Wall TV showing academy promo
+        const r1TV = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.6, 2.0),
+            new THREE.MeshBasicMaterial({ map: createSignTexture("QABUL OCHIQ!", "IT • Dasturlash • Dizayn", "#064e3b", "#ecfdf5", "#10b981", 512, 280) })
+        );
+        r1TV.position.set(-20.6, 3.2, backZ + 0.19);
+        scene.add(r1TV);
+
+        createPlant(-34.6, -6.6, 1.25);
+        createPlant(-19.8, -6.6, 1.15);
+        createPlant(-22.8, 1.2, 0.95);
+
+        // Registration Hologram Badge
+        const regBadge = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.2, 1.05),
+            new THREE.MeshBasicMaterial({ map: createSignTexture("✓ RO'YXATDAN O'TDI", "Guruh: IT-Foundation", "#065f46", "#ecfdf5", "#34d399", 512, 170), transparent: true, opacity: 0 })
+        );
+        regBadge.position.set(-27, 3.75, -2.0);
+        scene.add(regBadge);
+
+        /* =====================================================================
+           ROOM 2: REAL COMPUTER LITERACY CLASSROOM  [center x = -9]
+           8 Full Computer Workstations (2 rows x 4) + Teacher + Smartboard
+           ===================================================================== */
+        buildRoomShell(-9, 18,
+            new THREE.MeshStandardMaterial({ map: createTileTexture('#dbeafe', '#93c5fd', 9, 5), roughness: 0.3 }),
+            0xe2e8f0, 0xffffff, 0xf8fafc, 1.8
+        );
+
+        const r2Board = new THREE.Mesh(
+            new THREE.PlaneGeometry(7.2, 2.8),
+            new THREE.MeshBasicMaterial({ map: createSignTexture("KOMPYUTER SAVODXONLIGI", "Word  •  Excel  •  PowerPoint  •  Windows", "#0f172a", "#38bdf8", "#2563eb", 768, 300) })
+        );
+        r2Board.position.set(-9, 3.3, backZ + 0.18);
+        scene.add(r2Board);
+
+        const teacher2 = createCharacter(0x1d4ed8, 0x0f172a, 0x1f2937);
+        teacher2.root.position.set(-14.2, 0, -5.8);
+        teacher2.root.rotation.y = 0.5;
+        scene.add(teacher2.root);
+
+        const officeScreens = [createOfficeScreenTexture('excel'), createOfficeScreenTexture('word'), createOfficeScreenTexture('win')];
+        // Row 1 (Back row, 4 desks)
+        [-13.5, -10.5, -7.5, -4.5].forEach((dx, i) => {
+            createWorkstation(dx, -4.6, officeScreens[i % 3], false, true, [0x0ea5e9, 0xf59e0b, 0x10b981, 0x8b5cf6][i], 0xf1f5f9);
+        });
+        // Row 2 (Front row, 3 NPCs + 1 OPEN DESK for Hero Student at x = -7.5, z = -1.2)
+        [-13.5, -10.5, -7.5, -4.5].forEach((dx, i) => {
+            const isHeroDesk = (i === 2);
+            createWorkstation(dx, -1.2, officeScreens[(i + 1) % 3], false, !isHeroDesk, [0xec4899, 0x3b82f6, 0x06b6d4, 0x6366f1][i], 0xf1f5f9);
+        });
+
+        createPlant(-16.8, -6.7, 1.1);
+        const officeBadge = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.0, 0.95),
+            new THREE.MeshBasicMaterial({ map: createSignTexture("MS OFFICE 100%", "Kurs tamomlandi ✓", "#1e3a8a", "#ffffff", "#60a5fa", 512, 160), transparent: true, opacity: 0 })
+        );
+        officeBadge.position.set(-7.5, 3.25, -1.2);
+        scene.add(officeBadge);
+
+        /* =====================================================================
+           ROOM 3: REAL PROGRAMMING LAB  [center x = 9]
+           8 Dual-Monitor Coding Workstations + Server Rack + Mentor
+           ===================================================================== */
+        buildRoomShell(9, 18,
+            new THREE.MeshStandardMaterial({ map: createWoodTexture('#1e293b', '#0f172a', 7, 5), roughness: 0.45 }),
+            0x0f172a, 0x38bdf8, 0x6366f1, 1.85
+        );
+
+        const r3Screen = new THREE.Mesh(
+            new THREE.PlaneGeometry(7.0, 2.7),
+            new THREE.MeshBasicMaterial({ map: createSignTexture("DASTURLASH LABORATORIYASI", "Python  •  Backend  •  Frontend  •  Git", "#090d16", "#34d399", "#8b5cf6", 768, 300) })
+        );
+        r3Screen.position.set(9, 3.3, backZ + 0.18);
+        scene.add(r3Screen);
+
+        const mentor3 = createCharacter(0x7c3aed, 0x0f172a, 0x111827);
+        mentor3.root.position.set(3.8, 0, -5.6);
+        mentor3.root.rotation.y = 0.5;
+        scene.add(mentor3.root);
+
+        // Server Rack with blinking LEDs
+        const serverRack = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.2, 1.0), new THREE.MeshStandardMaterial({ color: 0x020617, metalness: 0.8 }));
+        serverRack.position.set(16.6, 1.6, -6.5);
+        scene.add(serverRack);
+        for (let i = 0; i < 6; i++) {
+            const led = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x10b981 : 0x22d3ee }));
+            led.position.set(16.3 + (i % 3) * 0.25, 0.8 + i * 0.38, -5.98);
+            scene.add(led);
+            serverLEDs.push(led);
+        }
+
+        const codeScreens = [createCodeScreenTexture(0), createCodeScreenTexture(1)];
+        // Back row (4 dual-monitor coding stations)
+        [4.2, 7.2, 10.2, 13.2].forEach((dx, i) => {
+            createWorkstation(dx, -4.6, codeScreens, true, true, [0x22d3ee, 0xa855f7, 0x10b981, 0xf43f5e][i], 0x1e293b);
+        });
+        // Front row (3 NPCs + 1 OPEN HERO DESK at x = 10.2, z = -1.2)
+        [4.2, 7.2, 10.2, 13.2].forEach((dx, i) => {
+            const isHeroDesk = (i === 2);
+            createWorkstation(dx, -1.2, codeScreens, true, !isHeroDesk, [0x3b82f6, 0x8b5cf6, 0x14b8a6, 0xeab308][i], 0x1e293b);
+        });
+
+        const codeBadge = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.2, 0.95),
+            new THREE.MeshBasicMaterial({ map: createSignTexture("FULL-STACK READY", "</> Loyiha muvaffaqiyatli", "#312e81", "#22d3ee", "#a855f7", 512, 160), transparent: true, opacity: 0 })
+        );
+        codeBadge.position.set(10.2, 3.25, -1.2);
+        scene.add(codeBadge);
+
+        /* =====================================================================
+           ROOM 4: GRADUATION HALL & TECH CORP IT OFFICE  [center x = 28]
+           ===================================================================== */
+        buildRoomShell(28, 20,
+            new THREE.MeshStandardMaterial({ map: createWoodTexture('#78350f', '#451a03', 8, 5), roughness: 0.28, metalness: 0.12 }),
+            0x1e1b4b, 0xfef3c7, 0xfde68a, 1.9
+        );
+
+        const r4Backdrop = new THREE.Mesh(
+            new THREE.PlaneGeometry(8.5, 3.0),
+            new THREE.MeshBasicMaterial({ map: createSignTexture("TABRIKLAYMIZ!", "KOKAND IT ACADEMY BITIRUVCHISI", "#451a03", "#fef08a", "#fbbf24", 768, 280) })
+        );
+        r4Backdrop.position.set(24.5, 3.4, backZ + 0.18);
+        scene.add(r4Backdrop);
+
+        // Red/Indigo Carpet & Graduation Stage
+        const stage = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.45, 4.0), new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.4 }));
+        stage.position.set(24.5, 0.225, -3.8); stage.receiveShadow = true; scene.add(stage);
+
+        const ceo = createCharacter(0x111827, 0x09090b, 0x3f3f46);
+        ceo.root.position.set(23.0, 0.45, -4.0);
+        ceo.root.rotation.y = Math.PI / 2 - 0.3;
+        scene.add(ceo.root);
+
+        // Floating Golden Certificate
+        const certificate = new THREE.Mesh(
+            new THREE.BoxGeometry(1.15, 0.85, 0.08),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.65, metalness: 0.85, roughness: 0.2 })
+        );
+        certificate.position.set(24.5, 3.1, -3.2);
+        certificate.visible = false;
+        scene.add(certificate);
+
+        // Clapping Graduate Audience (4 NPCs)
+        [21.2, 23.0, 24.8, 26.6].forEach((ax, i) => {
+            const guest = createCharacter([0x0284c7, 0x059669, 0xd97706, 0x9333ea][i], 0x1e293b, 0x111827);
+            guest.root.position.set(ax, -0.18, 0.8);
+            guest.root.rotation.y = Math.PI;
+            scene.add(guest.root);
+            clappingNPCs.push({ char: guest, phase: i * 1.1 });
+        });
+
+        // Adjacent TECH CORP IT Office Corner
+        const techSign = new THREE.Mesh(
+            new THREE.PlaneGeometry(4.2, 1.0),
+            new THREE.MeshBasicMaterial({ map: createSignTexture("TECH CORP • IT OFIS", "", "#064e3b", "#ecfdf5", "#10b981", 512, 120) })
+        );
+        techSign.position.set(33.5, 3.8, backZ + 0.18);
+        scene.add(techSign);
+
+        createWorkstation(33.5, -3.5, codeScreens, true, false, 0x10b981, 0xf8fafc);
+        createPlant(36.2, -6.5, 1.2);
+
+        // Confetti Particles
+        const confettiCount = 120;
+        const confettiGeo = new THREE.BufferGeometry();
+        const confettiPos = new Float32Array(confettiCount * 3);
+        const confettiColors = new Float32Array(confettiCount * 3);
+        const confettiVel = [];
+        for (let i = 0; i < confettiCount; i++) {
+            confettiPos[i * 3] = 24.5 + (Math.random() - 0.5) * 6;
+            confettiPos[i * 3 + 1] = 2 + Math.random() * 4;
+            confettiPos[i * 3 + 2] = -3 + (Math.random() - 0.5) * 4;
+            const c = new THREE.Color().setHSL(Math.random(), 0.9, 0.6);
+            confettiColors[i * 3] = c.r; confettiColors[i * 3 + 1] = c.g; confettiColors[i * 3 + 2] = c.b;
+            confettiVel.push(Math.random() * 0.8 + 0.4);
+        }
+        confettiGeo.setAttribute('position', new THREE.BufferAttribute(confettiPos, 3));
+        confettiGeo.setAttribute('color', new THREE.BufferAttribute(confettiColors, 3));
+        const confetti = new THREE.Points(confettiGeo, new THREE.PointsMaterial({ size: 0.2, vertexColors: true }));
+        confetti.visible = false;
+        scene.add(confetti);
+
+        /* =====================================================================
+           MAIN HERO STUDENT CHARACTER
+           ===================================================================== */
+        const student = createCharacter(0x22d3ee, 0x0f172a, 0x09090b);
+        student.root.position.set(-34, 0, 4.8);
+        scene.add(student.root);
+
+        function animateWalk(char, time, speed = 8) {
+            const swing = Math.sin(time * speed) * 0.55;
+            char.leftLeg.rotation.x = swing;
+            char.rightLeg.rotation.x = -swing;
+            char.leftArm.rotation.x = -swing * 0.7;
+            char.rightArm.rotation.x = swing * 0.7;
+            char.root.position.y = Math.abs(Math.sin(time * speed)) * 0.08;
+        }
+
+        function resetLimbs(char, sitting = false, typing = false, t = 0) {
+            if (sitting) {
+                char.leftLeg.rotation.x = -1.25;
+                char.rightLeg.rotation.x = -1.25;
+                char.leftArm.rotation.x = typing ? -1.0 + Math.sin(t * 14) * 0.14 : -0.4;
+                char.rightArm.rotation.x = typing ? -1.0 + Math.cos(t * 14) * 0.14 : -0.4;
+            } else {
+                char.leftLeg.rotation.x = 0;
+                char.rightLeg.rotation.x = 0;
+                char.leftArm.rotation.x = 0;
+                char.rightArm.rotation.x = 0;
+            }
+        }
+
+        function lerp(a, b, t) { return a + (b - a) * Math.max(0, Math.min(1, t)); }
+
+        /* =====================================================================
+           TIMELINE & SCENE ANIMATION UPDATE
+           ===================================================================== */
+        function updateSceneAtTime(t) {
+            const s = student.root;
+
+            // Animate ambient living NPCs
+            seatedNPCs.forEach(n => {
+                n.char.leftArm.rotation.x = -1.0 + Math.sin(t * 10 + n.phase) * 0.1;
+                n.char.rightArm.rotation.x = -1.0 + Math.cos(t * 10 + n.phase) * 0.1;
+            });
+            receptionist.rightArm.rotation.x = -0.5 + Math.sin(t * 5) * 0.15;
+            teacher2.rightArm.rotation.x = -1.1 + Math.sin(t * 2.5) * 0.25;
+            mentor3.rightArm.rotation.x = -1.0 + Math.cos(t * 2.8) * 0.25;
+            serverLEDs.forEach((led, idx) => {
+                led.visible = Math.sin(t * 8 + idx * 1.7) > -0.2;
+            });
+
+            // Hide transient badges
+            regBadge.material.opacity = 0;
+            officeBadge.material.opacity = 0;
+            codeBadge.material.opacity = 0;
+            certificate.visible = false;
+            confetti.visible = false;
+
+            let camTargetPos = new THREE.Vector3(-27, 3.8, 8.8);
+            let lookTarget = new THREE.Vector3(-27, 1.9, -3.5);
+
+            if (t < 10) {
+                // ROOM 1: Reception Lobby (0–10s)
+                if (t < 4.5) {
+                    const p = t / 4.5;
+                    s.position.set(lerp(-34, -27, p), 0, lerp(4.8, -1.6, p));
+                    s.rotation.y = Math.PI / 2;
+                    animateWalk(student, t);
+                } else {
+                    s.position.set(-27, 0, -1.6);
+                    s.rotation.y = Math.PI;
+                    resetLimbs(student, false);
+                    student.rightArm.rotation.x = -0.6 + Math.sin(t * 4) * 0.15;
+                    regBadge.material.opacity = Math.min(1, (t - 4.5) / 0.8);
+                    regBadge.position.y = 3.6 + Math.sin(t * 3) * 0.1;
+                }
+                camTargetPos.set(-27, 3.9, 8.8);
+                lookTarget.set(-27, 2.0, -3.5);
+            } else if (t < 20) {
+                // ROOM 2: Real Computer Literacy Classroom (10–20s)
+                const lt = t - 10;
+                if (lt < 3.5) {
+                    const p = lt / 3.5;
+                    s.position.set(lerp(-22, -7.5, p), 0, lerp(4.6, -0.45, p));
+                    s.rotation.y = Math.PI / 2;
+                    animateWalk(student, t);
+                } else {
+                    s.position.set(-7.5, -0.18, -0.48);
+                    s.rotation.y = Math.PI;
+                    resetLimbs(student, true, true, t);
+                    if (lt > 6.5) {
+                        officeBadge.material.opacity = Math.min(1, (lt - 6.5) / 0.8);
+                        officeBadge.position.y = 3.2 + Math.sin(t * 3) * 0.1;
+                    }
+                }
+                camTargetPos.set(-9.0, 4.1, 8.5);
+                lookTarget.set(-9.0, 1.9, -3.5);
+            } else if (t < 30) {
+                // ROOM 3: Real Programming Lab (20–30s)
+                const lt = t - 20;
+                if (lt < 3.5) {
+                    const p = lt / 3.5;
+                    s.position.set(lerp(-3, 10.2, p), 0, lerp(4.6, -0.45, p));
+                    s.rotation.y = Math.PI / 2;
+                    animateWalk(student, t);
+                } else {
+                    s.position.set(10.2, -0.18, -0.48);
+                    s.rotation.y = Math.PI;
+                    resetLimbs(student, true, true, t * 1.4);
+                    if (lt > 6.5) {
+                        codeBadge.material.opacity = Math.min(1, (lt - 6.5) / 0.8);
+                        codeBadge.position.y = 3.2 + Math.sin(t * 3) * 0.1;
+                    }
+                }
+                camTargetPos.set(9.0, 4.1, 8.5);
+                lookTarget.set(9.0, 1.9, -3.5);
+            } else {
+                // ROOM 4: Graduation & TECH CORP Office (30–40s)
+                const lt = t - 30;
+                if (lt < 2.4) {
+                    const p = lt / 2.4;
+                    s.position.set(lerp(16, 25.0, p), lerp(0, 0.45, p), lerp(4.6, -3.8, p));
+                    s.rotation.y = Math.PI / 2;
+                    animateWalk(student, t);
+                    camTargetPos.set(25.5, 4.1, 8.5);
+                    lookTarget.set(25.5, 2.0, -3.5);
+                } else if (lt < 6.2) {
+                    s.position.set(25.0, 0.45, -3.8);
+                    s.rotation.y = 0;
+                    resetLimbs(student, false);
+                    student.rightArm.rotation.x = -2.2 + Math.sin(t * 5) * 0.14;
+                    certificate.visible = true;
+                    certificate.position.set(24.5, 3.1 + Math.sin(t * 4) * 0.12, -3.2);
+                    certificate.rotation.y = t * 1.8;
+                    confetti.visible = true;
+                    const posArr = confetti.geometry.attributes.position.array;
+                    for (let i = 0; i < confettiCount; i++) {
+                        posArr[i * 3 + 1] -= confettiVel[i] * 0.032;
+                        if (posArr[i * 3 + 1] < 0.2) posArr[i * 3 + 1] = 5.6;
+                    }
+                    confetti.geometry.attributes.position.needsUpdate = true;
+                    clappingNPCs.forEach(c => {
+                        c.char.leftArm.rotation.x = -1.2 + Math.sin(t * 14 + c.phase) * 0.2;
+                        c.char.rightArm.rotation.x = -1.2 + Math.cos(t * 14 + c.phase) * 0.2;
+                    });
+                    camTargetPos.set(25.0, 3.9, 7.8);
+                    lookTarget.set(24.5, 2.1, -3.6);
+                } else {
+                    const p = Math.min(1, (lt - 6.2) / 2.2);
+                    s.position.set(lerp(25.0, 33.5, p), lerp(0.45, -0.18, p), lerp(-3.8, -2.75, p));
+                    if (p < 1) {
+                        s.rotation.y = Math.PI / 2;
+                        animateWalk(student, t);
+                        camTargetPos.set(31.5, 4.2, 8.8);
+                        lookTarget.set(31.5, 2.0, -3.5);
+                    } else {
+                        s.rotation.y = Math.PI;
+                        resetLimbs(student, true, true, t);
+                        // Cinematic pull-back revealing the full living 3D campus
+                        camTargetPos.set(2, 11.5, 42);
+                        lookTarget.set(2, 2.2, -2);
+                    }
+                }
+            }
+
+            if (autoCamera) {
+                camera.position.lerp(camTargetPos, 0.045);
+                controls.target.lerp(lookTarget, 0.055);
+                camera.lookAt(controls.target);
+            }
+
+            // Update Uzbek Subtitles
+            const chapIdx = Math.min(3, Math.floor(t / 10));
+            if (chapIdx !== currentChapterIdx) {
+                currentChapterIdx = chapIdx;
+                document.getElementById('subtitle-stage').textContent = chapters[chapIdx].stage;
+                const txtEl = document.getElementById('subtitle-text');
+                txtEl.classList.remove('subtitle-anim');
+                void txtEl.offsetWidth;
+                txtEl.textContent = chapters[chapIdx].text;
+                txtEl.classList.add('subtitle-anim');
+            }
+
+            document.getElementById('timeline').value = t.toFixed(2);
+            const sec = Math.floor(t);
+            document.getElementById('time-current').textContent = `00:${sec < 10 ? '0' : ''}${sec}`;
+        }
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const delta = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (isPlaying) {
+                currentTime += delta * playbackSpeed;
+                if (currentTime >= TOTAL_DURATION) {
+                    currentTime = 0;
+                    currentChapterIdx = -1;
+                }
+            }
+
+            updateSceneAtTime(currentTime);
+            if (!autoCamera) controls.update();
+            renderer.render(scene, camera);
+        }
+
+        /* =====================================================================
+           UI CONTROLS
+           ===================================================================== */
+        function syncPlayButton() {
+            document.getElementById('icon-pause').classList.toggle('hidden', !isPlaying);
+            document.getElementById('icon-play').classList.toggle('hidden', isPlaying);
+            document.getElementById('play-label').textContent = isPlaying ? 'Pauza' : 'Ijro';
+        }
+
+        function togglePlay() {
+            if (currentTime >= TOTAL_DURATION) currentTime = 0;
+            isPlaying = !isPlaying;
+            syncPlayButton();
+        }
+
+        function restartVideo() {
+            currentTime = 0;
+            isPlaying = true;
+            autoCamera = true;
+            controls.enabled = false;
+            document.getElementById('cam-label').textContent = 'Avto-kamera: Yoqilgan';
+            syncPlayButton();
+        }
+
+        function cycleSpeed() {
+            speedIndex = (speedIndex + 1) % speedOptions.length;
+            playbackSpeed = speedOptions[speedIndex];
+            document.getElementById('btn-speed').textContent = `${playbackSpeed}x`;
+        }
+
+        function toggleCameraMode() {
+            autoCamera = !autoCamera;
+            controls.enabled = !autoCamera;
+            document.getElementById('cam-label').textContent = autoCamera
+                ? 'Avto-kamera: Yoqilgan'
+                : 'Erkin kamera (Orbit)';
+        }
+
+        document.getElementById('timeline').addEventListener('input', (e) => {
+            currentTime = parseFloat(e.target.value);
+            updateSceneAtTime(currentTime);
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = function () {
+            lastFrameTime = performance.now();
+            animate(lastFrameTime);
+        };
+    </script>
+</body>
+</html>

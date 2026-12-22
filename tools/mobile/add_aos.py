@@ -1,6 +1,11 @@
 import re
+from pathlib import Path
 
-with open('static/website1.html', 'r', encoding='utf-8') as f:
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+HTML_FILE = PROJECT_ROOT / 'static' / 'website1.html'
+
+with HTML_FILE.open('r', encoding='utf-8') as f:
     html = f.read()
 
 # Add AOS CSS
@@ -47,5 +52,5 @@ html = re.sub(r'(<div class=\"text-center group)(\">)', r'\1\" data-aos="fade-up
 html = re.sub(r'(<div class=\"lg:col-span-5)(\">)', r'\1\" data-aos="fade-right">', html)
 html = re.sub(r'(<div class=\"lg:col-span-7)(\">)', r'\1\" data-aos="fade-left">', html)
 
-with open('static/website1.html', 'w', encoding='utf-8') as f:
+with HTML_FILE.open('w', encoding='utf-8') as f:
     f.write(html)

@@ -1,6 +1,11 @@
 import re
+from pathlib import Path
 
-with open('static/website1.html', 'r', encoding='utf-8') as f:
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+HTML_FILE = PROJECT_ROOT / 'static' / 'website1.html'
+
+with HTML_FILE.open('r', encoding='utf-8') as f:
     html = f.read()
 
 # 1. Update Director
@@ -43,5 +48,5 @@ html = html.replace('text-sm text-slate-600 dark:text-slate-300 mb-6', 'text-xs 
 html = html.replace('px-4 py-3 rounded-xl', 'px-3 sm:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl text-sm sm:text-base')
 html = html.replace('py-3.5 rounded-xl bg-blue-600', 'py-2.5 sm:py-3.5 rounded-lg sm:rounded-xl bg-blue-600')
 
-with open('static/website1.html', 'w', encoding='utf-8') as f:
+with HTML_FILE.open('w', encoding='utf-8') as f:
     f.write(html)

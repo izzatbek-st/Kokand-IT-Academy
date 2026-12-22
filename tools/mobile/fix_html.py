@@ -1,6 +1,11 @@
 import re
+from pathlib import Path
 
-with open('static/website1.html', 'r', encoding='utf-8') as f:
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+HTML_FILE = PROJECT_ROOT / 'static' / 'website1.html'
+
+with HTML_FILE.open('r', encoding='utf-8') as f:
     html = f.read()
 
 # Remove the inline-flex rounded-full blocks for courses
@@ -16,5 +21,5 @@ html = re.sub(r'<h4 class=\"text-xl font-bold text-slate-900 dark:text-white mb-
 # button py-3 -> py-2.5 sm:py-3
 html = re.sub(r'class=\"w-full py-3 rounded-xl', 'class=\"w-full py-2.5 sm:py-3 rounded-xl', html)
 
-with open('static/website1.html', 'w', encoding='utf-8') as f:
+with HTML_FILE.open('w', encoding='utf-8') as f:
     f.write(html)

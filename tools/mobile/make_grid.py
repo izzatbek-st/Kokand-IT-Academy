@@ -1,6 +1,11 @@
 import re
+from pathlib import Path
 
-with open('static/website1.html', 'r', encoding='utf-8') as f:
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+HTML_FILE = PROJECT_ROOT / 'static' / 'website1.html'
+
+with HTML_FILE.open('r', encoding='utf-8') as f:
     html = f.read()
 
 # Make courses 2 columns on mobile
@@ -39,5 +44,5 @@ html = re.sub(r'class=\"text-lg font-bold', 'class=\"text-sm sm:text-lg font-bol
 html = re.sub(r'class=\"text-xs text-blue-600 dark:text-blue-400 font-semibold mb-2\">', 'class=\"text-[10px] sm:text-xs text-blue-600 dark:text-blue-400 font-semibold mb-1 sm:mb-2\">', html)
 html = re.sub(r'class=\"text-xs text-slate-500 dark:text-slate-400\">', 'class=\"text-[9px] sm:text-xs leading-tight sm:leading-normal text-slate-500 dark:text-slate-400\">', html)
 
-with open('static/website1.html', 'w', encoding='utf-8') as f:
+with HTML_FILE.open('w', encoding='utf-8') as f:
     f.write(html)
