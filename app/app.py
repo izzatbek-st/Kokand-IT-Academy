@@ -1,11 +1,14 @@
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 from threading import Lock
+import hmac
 import json
 import os
+import re
 import uuid
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_file, send_from_directory
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 
@@ -104,6 +107,18 @@ def queue_telegram_lead(lead):
     temporary_file.replace(message_file)
 
 
+def authorize_internal_request():
+    token = os.getenv('INTERNAL_API_TOKEN')
+    if not token:
+        return jsonify({'success': False, 'message': 'Outbox API is not configured.'}), 503
+
+    expected = f'Bearer {token}'
+    provided = request.headers.get('Authorization', '')
+    if not hmac.compare_digest(provided, expected):
+        return jsonify({'success': False, 'message': 'Unauthorized.'}), 401
+    return None
+
+
 @app.route('/')
 def index():
     return send_from_directory(STATIC_DIR, 'website1.html')
@@ -117,6 +132,81 @@ def serve_image(filename):
 @app.route('/files/<filename>')
 def serve_file_download(filename):
     return send_from_directory(STATIC_DIR / 'files', filename)
+
+
+@app.route('/internal/telegram-outbox', methods=['GET'])
+def get_telegram_outbox():
+    authorization_error = authorize_internal_request()
+    if authorization_error:
+        return authorization_error
+
+    if not TELEGRAM_OUTBOX_DIR.exists():
+        return jsonify([])
+
+    records = []
+    for message_file in sorted(TELEGRAM_OUTBOX_DIR.glob('*.json')):
+        try:
+            lead = json.loads(message_file.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError):
+            app.logger.exception('Telegram outbox record could not be read')
+            return jsonify({'success': False, 'message': 'Outbox record could not be read.'}), 500
+        if not isinstance(lead, dict):
+            app.logger.error('Invalid Telegram outbox record: %s', message_file.name)
+            return jsonify({'success': False, 'message': 'Invalid outbox record.'}), 500
+        records.append({'id': message_file.stem, 'lead': lead})
+    return jsonify(records)
+
+
+@app.route('/internal/telegram-outbox/<message_id>', methods=['DELETE'])
+def delete_telegram_outbox_record(message_id):
+    authorization_error = authorize_internal_request()
+    if authorization_error:
+        return authorization_error
+    if not re.fullmatch(r'[0-9a-f]{32}', message_id):
+        return jsonify({'success': False, 'message': 'Outbox record not found.'}), 404
+
+    message_file = TELEGRAM_OUTBOX_DIR / f'{message_id}.json'
+    try:
+        message_file.unlink()
+    except FileNotFoundError:
+        return jsonify({'success': False, 'message': 'Outbox record not found.'}), 404
+    except OSError:
+        app.logger.exception('Telegram outbox record could not be deleted')
+        return jsonify({'success': False, 'message': 'Outbox record could not be deleted.'}), 500
+    return jsonify({'success': True})
+
+
+@app.route('/internal/excel', methods=['GET'])
+def download_internal_excel():
+    authorization_error = authorize_internal_request()
+    if authorization_error:
+        return authorization_error
+    if not EXCEL_FILE.exists():
+        return jsonify({'success': False, 'message': 'Lead workbook not found.'}), 404
+
+    try:
+        workbook = load_workbook(EXCEL_FILE)
+        for lead in load_pending_leads():
+            workbook.active.append([
+                lead.get('name', ''),
+                lead.get('phone', ''),
+                lead.get('course', ''),
+                lead.get('note', ''),
+                lead.get('submitted_at', ''),
+            ])
+        file_contents = BytesIO()
+        workbook.save(file_contents)
+        file_contents.seek(0)
+    except (OSError, ValueError, KeyError):
+        app.logger.exception('Lead workbook export failed')
+        return jsonify({'success': False, 'message': 'Lead workbook export failed.'}), 500
+
+    return send_file(
+        file_contents,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name='Lidlar.xlsx',
+    )
 
 
 @app.route('/submit', methods=['POST'])
