@@ -84,15 +84,6 @@ def send_lead_message(lead):
 
 def process_outbox():
     """Deliver saved website requests. Failed records stay in the outbox."""
-    app_base_url = os.getenv('APP_BASE_URL')
-    if app_base_url:
-        process_remote_outbox(app_base_url)
-        return
-
-    process_local_outbox()
-
-
-def process_local_outbox():
     OUTBOX_DIR.mkdir(exist_ok=True)
     for message_file in sorted(OUTBOX_DIR.glob('*.json')):
         try:
@@ -104,36 +95,6 @@ def process_local_outbox():
         except (OSError, ValueError, json.JSONDecodeError, RuntimeError, HTTPError, URLError, TimeoutError) as error:
             print(f'Lead delivery failed: {error}')
             break
-
-
-def process_remote_outbox(app_base_url):
-    internal_token = os.getenv('INTERNAL_API_TOKEN')
-    if not internal_token:
-        raise RuntimeError('INTERNAL_API_TOKEN is missing.')
-
-    outbox_url = f'{app_base_url.rstrip("/")}/internal/telegram-outbox'
-    headers = {'Authorization': f'Bearer {internal_token}'}
-    request = Request(outbox_url, headers=headers)
-    with urlopen(request, timeout=15) as response:
-        records = json.loads(response.read().decode('utf-8'))
-    if not isinstance(records, list):
-        raise ValueError('Invalid remote outbox response.')
-
-    for record in records:
-        if not isinstance(record, dict) or not isinstance(record.get('lead'), dict):
-            raise ValueError('Invalid remote outbox record.')
-        message_id = record.get('id')
-        if not isinstance(message_id, str) or len(message_id) != 32:
-            raise ValueError('Invalid remote outbox record ID.')
-
-        send_lead_message(record['lead'])
-        delete_request = Request(
-            f'{outbox_url}/{message_id}',
-            headers=headers,
-            method='DELETE',
-        )
-        with urlopen(delete_request, timeout=15):
-            pass
 
 
 def create_excel_export():
@@ -165,38 +126,13 @@ def create_excel_export():
     return export_file, True
 
 
-def download_remote_excel():
-    app_base_url = os.getenv('APP_BASE_URL')
-    internal_token = os.getenv('INTERNAL_API_TOKEN')
-    if not app_base_url or not internal_token:
-        raise RuntimeError('APP_BASE_URL or INTERNAL_API_TOKEN is missing.')
-
-    request = Request(
-        f'{app_base_url.rstrip("/")}/internal/excel',
-        headers={'Authorization': f'Bearer {internal_token}'},
-    )
-    with urlopen(request, timeout=20) as response:
-        return response.read()
-
-
 def send_excel(chat_id):
-    temporary_export = None
-    if os.getenv('APP_BASE_URL'):
-        try:
-            document = download_remote_excel()
-        except HTTPError as error:
-            if error.code == 404:
-                send_message(chat_id, 'Hozircha royxatlar fayli mavjud emas.')
-                return
-            raise
-    else:
-        if not EXCEL_FILE.exists():
-            send_message(chat_id, 'Hozircha royxatlar fayli mavjud emas.')
-            return
-        export_file, is_temporary_export = create_excel_export()
-        if is_temporary_export:
-            temporary_export = export_file
-        document = export_file.read_bytes()
+    if not EXCEL_FILE.exists():
+        send_message(chat_id, 'Hozircha royxatlar fayli mavjud emas.')
+        return
+
+    export_file, is_temporary_export = create_excel_export()
+    document = export_file.read_bytes()
 
     boundary = f'----LeadBot{uuid.uuid4().hex}'
 
@@ -232,8 +168,8 @@ def send_excel(chat_id):
         if not result.get('ok'):
             raise RuntimeError('Excel file was not sent.')
     finally:
-        if temporary_export:
-            temporary_export.unlink(missing_ok=True)
+        if is_temporary_export:
+            export_file.unlink(missing_ok=True)
 
 
 def handle_update(update):

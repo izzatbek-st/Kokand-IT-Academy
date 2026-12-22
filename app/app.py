@@ -1,14 +1,16 @@
 from datetime import datetime
+from html import escape
 from io import BytesIO
 from pathlib import Path
 from threading import Lock
 import hmac
 import json
 import os
-import re
 import uuid
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
-from flask import Flask, jsonify, request, send_file, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 
@@ -27,19 +29,22 @@ LEAD_LOCK = Lock()
 
 def load_environment():
     """Load local settings without an additional dependency."""
-    env_file = BASE_DIR / '.env'
-    if not env_file.exists():
-        return
-
-    for line in env_file.read_text(encoding='utf-8').splitlines():
-        line = line.strip()
-        if not line or line.startswith('#') or '=' not in line:
+    for env_file in (PROJECT_DIR / '.env', BASE_DIR / '.env'):
+        if not env_file.exists():
             continue
-        key, value = line.split('=', 1)
-        key = key.strip()
-        value = value.strip().strip('"').strip("'")
-        if not os.getenv(key):
-            os.environ[key] = value
+
+        for line in env_file.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, value = line.split('=', 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if not os.getenv(key):
+                os.environ[key] = value
+
+
+load_environment()
 
 
 def ensure_excel_file():
@@ -98,7 +103,7 @@ def persist_lead(lead):
 
 
 def queue_telegram_lead(lead):
-    """The bot sends outbox records, so the web server does not need Telegram access."""
+    """Keep lead notifications queued if Telegram is temporarily unavailable."""
     TELEGRAM_OUTBOX_DIR.mkdir(exist_ok=True)
     message_id = uuid.uuid4().hex
     temporary_file = TELEGRAM_OUTBOX_DIR / f'{message_id}.tmp'
@@ -107,16 +112,156 @@ def queue_telegram_lead(lead):
     temporary_file.replace(message_file)
 
 
-def authorize_internal_request():
-    token = os.getenv('INTERNAL_API_TOKEN')
+def telegram_api_request(method, payload, timeout=15):
+    token = os.getenv('TELEGRAM_BOT_TOKEN')
     if not token:
-        return jsonify({'success': False, 'message': 'Outbox API is not configured.'}), 503
+        raise RuntimeError('Telegram bot token is missing.')
 
-    expected = f'Bearer {token}'
-    provided = request.headers.get('Authorization', '')
-    if not hmac.compare_digest(provided, expected):
-        return jsonify({'success': False, 'message': 'Unauthorized.'}), 401
-    return None
+    telegram_request = Request(
+        f'https://api.telegram.org/bot{token}/{method}',
+        data=json.dumps(payload).encode('utf-8'),
+        headers={'Content-Type': 'application/json'},
+        method='POST',
+    )
+    with urlopen(telegram_request, timeout=timeout) as response:
+        result = json.loads(response.read().decode('utf-8'))
+    if not result.get('ok'):
+        raise RuntimeError(f'Telegram rejected {method}.')
+    return result['result']
+
+
+def send_telegram_message(chat_id, text, show_keyboard=False, parse_mode=None):
+    payload = {'chat_id': chat_id, 'text': text}
+    if parse_mode:
+        payload['parse_mode'] = parse_mode
+    if show_keyboard:
+        payload['reply_markup'] = {
+            'keyboard': [['Excel']],
+            'resize_keyboard': True,
+            'is_persistent': True,
+        }
+    telegram_api_request('sendMessage', payload)
+
+
+def send_telegram_lead(lead):
+    chat_id = os.getenv('TELEGRAM_ADMIN_CHAT_ID')
+    if not chat_id:
+        raise RuntimeError('Telegram admin chat ID is missing.')
+
+    message = (
+        '<b>Yangi royxatdan otish</b>\n\n'
+        f'<b>Ism:</b> {escape(str(lead.get("name", "-")))}\n'
+        f'<b>Telefon:</b> {escape(str(lead.get("phone", "-")))}\n'
+        f'<b>Kurs:</b> {escape(str(lead.get("course", "-")))}\n'
+        f'<b>Izoh:</b> {escape(str(lead.get("note") or "-"))}\n'
+        f'<b>Vaqt:</b> {escape(str(lead.get("submitted_at", "-")))}'
+    )
+    send_telegram_message(chat_id, message, parse_mode='HTML')
+
+
+def process_telegram_outbox():
+    if not TELEGRAM_OUTBOX_DIR.exists():
+        return True
+
+    for message_file in sorted(TELEGRAM_OUTBOX_DIR.glob('*.json')):
+        try:
+            lead = json.loads(message_file.read_text(encoding='utf-8'))
+            if not isinstance(lead, dict):
+                raise ValueError('Invalid lead notification.')
+            send_telegram_lead(lead)
+            message_file.unlink()
+        except (OSError, ValueError, KeyError, RuntimeError, HTTPError, URLError, TimeoutError):
+            app.logger.exception('Telegram lead notification failed; it remains queued')
+            return False
+    return True
+
+
+def create_excel_export():
+    if not EXCEL_FILE.exists():
+        return None
+
+    workbook = load_workbook(EXCEL_FILE)
+    for lead in load_pending_leads():
+        if not isinstance(lead, dict):
+            raise ValueError('Invalid pending lead record.')
+        workbook.active.append([
+            lead.get('name', ''),
+            lead.get('phone', ''),
+            lead.get('course', ''),
+            lead.get('note', ''),
+            lead.get('submitted_at', ''),
+        ])
+
+    file_contents = BytesIO()
+    workbook.save(file_contents)
+    return file_contents.getvalue()
+
+
+def send_telegram_excel(chat_id):
+    document = create_excel_export()
+    if document is None:
+        send_telegram_message(chat_id, 'Hozircha royxatlar fayli mavjud emas.')
+        return
+
+    token = os.getenv('TELEGRAM_BOT_TOKEN')
+    if not token:
+        raise RuntimeError('Telegram bot token is missing.')
+    boundary = f'----LeadBot{uuid.uuid4().hex}'
+
+    def field(name, value):
+        return (
+            f'--{boundary}\r\n'
+            f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+            f'{value}\r\n'
+        ).encode('utf-8')
+
+    body = b''.join([
+        field('chat_id', chat_id),
+        field('caption', 'Royxatdan otgan oquvchilar'),
+        (
+            f'--{boundary}\r\n'
+            'Content-Disposition: form-data; name="document"; filename="Lidlar.xlsx"\r\n'
+            'Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n'
+        ).encode('utf-8'),
+        document,
+        b'\r\n',
+        f'--{boundary}--\r\n'.encode('utf-8'),
+    ])
+    telegram_request = Request(
+        f'https://api.telegram.org/bot{token}/sendDocument',
+        data=body,
+        headers={'Content-Type': f'multipart/form-data; boundary={boundary}'},
+        method='POST',
+    )
+    with urlopen(telegram_request, timeout=35) as response:
+        result = json.loads(response.read().decode('utf-8'))
+    if not result.get('ok'):
+        raise RuntimeError('Telegram rejected the Excel file.')
+
+
+def handle_telegram_update(update):
+    message = update.get('message')
+    if not isinstance(message, dict):
+        return
+    chat = message.get('chat')
+    if not isinstance(chat, dict):
+        return
+    chat_id = str(chat.get('id', ''))
+    admin_chat_id = os.getenv('TELEGRAM_ADMIN_CHAT_ID')
+    if not admin_chat_id:
+        raise RuntimeError('Telegram admin chat ID is missing.')
+    if chat_id != admin_chat_id:
+        return
+
+    text = (message.get('text') or '').strip()
+    if text.startswith('/start'):
+        send_telegram_message(
+            chat_id,
+            'Bot tayyor. Excel faylini olish uchun Excel tugmasini bosing.',
+            show_keyboard=True,
+        )
+    elif text.casefold() in {'excel', '/excel'}:
+        send_telegram_excel(chat_id)
 
 
 @app.route('/')
@@ -132,81 +277,6 @@ def serve_image(filename):
 @app.route('/files/<filename>')
 def serve_file_download(filename):
     return send_from_directory(STATIC_DIR / 'files', filename)
-
-
-@app.route('/internal/telegram-outbox', methods=['GET'])
-def get_telegram_outbox():
-    authorization_error = authorize_internal_request()
-    if authorization_error:
-        return authorization_error
-
-    if not TELEGRAM_OUTBOX_DIR.exists():
-        return jsonify([])
-
-    records = []
-    for message_file in sorted(TELEGRAM_OUTBOX_DIR.glob('*.json')):
-        try:
-            lead = json.loads(message_file.read_text(encoding='utf-8'))
-        except (OSError, json.JSONDecodeError):
-            app.logger.exception('Telegram outbox record could not be read')
-            return jsonify({'success': False, 'message': 'Outbox record could not be read.'}), 500
-        if not isinstance(lead, dict):
-            app.logger.error('Invalid Telegram outbox record: %s', message_file.name)
-            return jsonify({'success': False, 'message': 'Invalid outbox record.'}), 500
-        records.append({'id': message_file.stem, 'lead': lead})
-    return jsonify(records)
-
-
-@app.route('/internal/telegram-outbox/<message_id>', methods=['DELETE'])
-def delete_telegram_outbox_record(message_id):
-    authorization_error = authorize_internal_request()
-    if authorization_error:
-        return authorization_error
-    if not re.fullmatch(r'[0-9a-f]{32}', message_id):
-        return jsonify({'success': False, 'message': 'Outbox record not found.'}), 404
-
-    message_file = TELEGRAM_OUTBOX_DIR / f'{message_id}.json'
-    try:
-        message_file.unlink()
-    except FileNotFoundError:
-        return jsonify({'success': False, 'message': 'Outbox record not found.'}), 404
-    except OSError:
-        app.logger.exception('Telegram outbox record could not be deleted')
-        return jsonify({'success': False, 'message': 'Outbox record could not be deleted.'}), 500
-    return jsonify({'success': True})
-
-
-@app.route('/internal/excel', methods=['GET'])
-def download_internal_excel():
-    authorization_error = authorize_internal_request()
-    if authorization_error:
-        return authorization_error
-    if not EXCEL_FILE.exists():
-        return jsonify({'success': False, 'message': 'Lead workbook not found.'}), 404
-
-    try:
-        workbook = load_workbook(EXCEL_FILE)
-        for lead in load_pending_leads():
-            workbook.active.append([
-                lead.get('name', ''),
-                lead.get('phone', ''),
-                lead.get('course', ''),
-                lead.get('note', ''),
-                lead.get('submitted_at', ''),
-            ])
-        file_contents = BytesIO()
-        workbook.save(file_contents)
-        file_contents.seek(0)
-    except (OSError, ValueError, KeyError):
-        app.logger.exception('Lead workbook export failed')
-        return jsonify({'success': False, 'message': 'Lead workbook export failed.'}), 500
-
-    return send_file(
-        file_contents,
-        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        as_attachment=True,
-        download_name='Lidlar.xlsx',
-    )
 
 
 @app.route('/submit', methods=['POST'])
@@ -236,6 +306,7 @@ def submit_lead():
     try:
         excel_saved = persist_lead(lead)
         queue_telegram_lead(lead)
+        telegram_sent = process_telegram_outbox()
     except (OSError, ValueError, KeyError):
         app.logger.exception('Lead could not be saved')
         return jsonify({
@@ -243,11 +314,37 @@ def submit_lead():
             'message': 'Sorovni saqlashda xatolik yuz berdi. Qayta urinib koring.',
         }), 500
 
-    if excel_saved:
-        message = 'Sorov qabul qilindi. Admin botiga yuboriladi.'
+    if not telegram_sent:
+        message = 'Sorov saqlandi, lekin Telegram xabari yuborilmadi; keyinroq qayta uriniladi.'
+    elif excel_saved:
+        message = 'Sorov qabul qilindi va admin botiga yuborildi.'
     else:
-        message = 'Sorov qabul qilindi. Excel fayli ochiq, shuning uchun royxatga keyin qoshiladi.'
+        message = 'Sorov botga yuborildi. Excel fayli ochiq, shu sababli royxatga keyin qoshiladi.'
     return jsonify({'success': True, 'message': message})
+
+
+@app.route('/telegram/webhook', methods=['POST'])
+def telegram_webhook():
+    secret = os.getenv('TELEGRAM_WEBHOOK_SECRET')
+    if not secret:
+        app.logger.error('Telegram webhook secret is not configured')
+        return jsonify({'success': False}), 503
+
+    provided_secret = request.headers.get('X-Telegram-Bot-Api-Secret-Token', '')
+    if not hmac.compare_digest(provided_secret, secret):
+        return jsonify({'success': False}), 401
+
+    update = request.get_json(silent=True)
+    if not isinstance(update, dict):
+        return jsonify({'success': False}), 400
+
+    process_telegram_outbox()
+    try:
+        handle_telegram_update(update)
+    except (OSError, ValueError, KeyError, RuntimeError, HTTPError, URLError, TimeoutError):
+        app.logger.exception('Telegram update could not be processed')
+        return jsonify({'success': False}), 500
+    return jsonify({'success': True})
 
 
 if __name__ == '__main__':
