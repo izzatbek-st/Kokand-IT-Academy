@@ -204,11 +204,11 @@
         }
         @media (min-width: 1280px) {
             .hero-header-container.hero-header-container {
-                width: calc(100% - 48px);
-                max-width: 1400px;
+                width: 100%;
+                max-width: none;
                 height: 76px;
-                padding-right: 48px;
-                padding-left: 48px;
+                padding-right: 40px;
+                padding-left: 40px;
             }
             .hero-header-logo.hero-header-logo {
                 width: 48px;
@@ -226,17 +226,17 @@
                 font-size: 13px;
             }
             .hero-content-container.hero-content-container {
-                width: calc(100% - 48px);
-                max-width: 1400px;
-                padding-right: 32px;
-                padding-left: 32px;
+                width: 100%;
+                max-width: none;
+                padding-right: 40px;
+                padding-left: 40px;
             }
             .hero-section.hero-section {
                 padding-top: 84px;
             }
             .hero-content-grid.hero-content-grid {
-                grid-template-columns: minmax(0, clamp(520px, 32vw, 620px)) minmax(0, 1fr);
-                gap: 36px;
+                grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+                gap: 24px;
             }
             .hero-intake-pill.hero-intake-pill {
                 margin-bottom: 22px;
@@ -244,13 +244,13 @@
                 font-size: 12px;
             }
             .hero-title.hero-title {
-                margin-bottom: 22px;
-                font-size: clamp(52px, 3.2vw, 62px);
+                margin-bottom: 24px;
+                font-size: clamp(68px, 4.8vw, 76px);
             }
             .hero-description.hero-description {
                 max-width: 640px;
                 margin-bottom: 26px;
-                font-size: 16px;
+                font-size: 18px;
             }
             .hero-actions.hero-actions {
                 gap: 14px;
@@ -284,9 +284,9 @@
                 font-size: 22px;
             }
             .hero-visual-stage.hero-visual-stage {
-                width: min(34vw, 560px);
-                max-width: 560px;
-                height: clamp(520px, 38vw, 620px);
+                width: 100%;
+                max-width: 680px;
+                height: clamp(600px, 42vw, 660px);
             }
             .hero-circuit-svg.hero-circuit-svg {
                 width: 108%;
@@ -476,8 +476,6 @@
             }
         }
     </style>
-    <!-- AOS CSS -->
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-300">
 
@@ -559,7 +557,7 @@
                         <span>2026-yilgi Qabul Ochiq!</span>
                     </div>
                     
-                    <h1 class="hero-title mb-6 text-3xl font-extrabold leading-[1.08] tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-[3rem]" data-aos="fade-up">
+                    <h1 class="hero-title mb-6 text-3xl font-extrabold leading-[1.08] tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-[3rem]">
                         Kokand IT Academy<br class="hidden lg:inline">
                         kasblarini<br class="hidden lg:inline">
                         <span class="hero-accent gradient-text">professionallardan
@@ -570,11 +568,11 @@
                         o'rganing!
                     </h1>
                     
-                    <p class="hero-description mx-auto mb-7 max-w-[520px] text-slate-600 dark:text-slate-300 lg:mx-0" data-aos="fade-up" data-aos-delay="100">
+                    <p class="hero-description mx-auto mb-7 max-w-[520px] text-slate-600 dark:text-slate-300 lg:mx-0">
                         Zamonaviy bilimlarni amaliyotda qo'llang va IT, xorijiy tillar hamda dizayn sohasida yuqori daromadli mutaxassisga aylaning.
                     </p>
 
-                    <div class="hero-actions mb-14 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start" data-aos="fade-up" data-aos-delay="200">
+                    <div class="hero-actions mb-14 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
                         <button onclick="openModal('Sinov darsi')" class="hero-primary-action w-full rounded-xl bg-gradient-to-r from-emerald-500 to-brand-600 px-3 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/25 transition-all hover:scale-[1.03] sm:w-auto">
                             Bepul sinov darsiga yozilish <i class="fa-solid fa-arrow-right ml-2"></i>
                         </button>
@@ -583,7 +581,7 @@
                         </a>
                     </div>
 
-                    <div class="hero-stats grid grid-cols-3 gap-2 sm:gap-3" data-aos="fade-up" data-aos-delay="300">
+                    <div class="hero-stats grid grid-cols-3 gap-2 sm:gap-3">
                         <div class="hero-stat-card flex min-h-[66px] items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left sm:px-3.5">
                             <div>
                                 <div class="hero-stat-value text-xl font-extrabold leading-none text-slate-900 dark:text-white">200+</div>
@@ -714,14 +712,14 @@
         <div aria-hidden="true" class="absolute -right-24 top-0 h-80 w-80 rounded-full bg-brand-300/20 blur-3xl"></div>
         <div aria-hidden="true" class="absolute -left-24 bottom-0 h-80 w-80 rounded-full bg-brand-200/30 blur-3xl"></div>
         <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-8 max-w-3xl text-center sm:mb-12" data-aos="fade-up">
+            <div class="mx-auto mb-8 max-w-3xl text-center sm:mb-12">
                 <p class="mb-2 text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">Markazimiz bo'ylab</p>
                 <h2 class="text-2xl font-extrabold leading-tight text-slate-900 dark:text-white sm:text-4xl">Kokand IT Academy 3D sayohati</h2>
                 <p class="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
                     O'quvchining akademiyadagi yo'li bilan tanishing — xonalar, dars jarayoni va yangi imkoniyatlarni 3D hikoyada tomosha qiling.
                 </p>
             </div>
-            <div class="mx-auto max-w-5xl rounded-[2rem] border border-brand-100/70 bg-white/80 p-3 shadow-2xl shadow-brand-900/10 backdrop-blur dark:border-brand-800/60 dark:bg-slate-800/70 sm:p-5" data-aos="zoom-in">
+            <div class="mx-auto max-w-5xl rounded-[2rem] border border-brand-100/70 bg-white/80 p-3 shadow-2xl shadow-brand-900/10 backdrop-blur dark:border-brand-800/60 dark:bg-slate-800/70 sm:p-5">
                 <div id="journeyViewer" class="relative overflow-hidden rounded-3xl bg-slate-950">
                     <iframe
                         id="journeyFrame"
@@ -754,32 +752,32 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div class="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/10 border border-white/10 backdrop-blur-sm hover:bg-white/15 hover:border-white/20 hover:shadow-xl transition-all" data-aos="fade-up">
+                <div class="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/10 border border-white/10 backdrop-blur-sm hover:bg-white/15 hover:border-white/20 hover:shadow-xl transition-all">
                     <div class="w-10 sm:w-14 h-10 sm:h-14 rounded-xl sm:rounded-2xl bg-white/10 text-brand-300 flex items-center justify-center text-lg sm:text-2xl mb-3 sm:mb-6">
                         <i class="fa-solid fa-laptop-code"></i>
                     </div>
                     <h4 class="text-[15px] sm:text-xl font-bold mb-1.5 sm:mb-3 leading-tight sm:leading-normal text-white">100% Amaliy Darslar</h4>
-                    <p class="text-white/75 text-[11px] sm:text-sm leading-relaxed" data-aos="fade-up" data-aos-delay="100">
+                    <p class="text-white/75 text-[11px] sm:text-sm leading-relaxed">
                         Quruq nazariyadan voz kechganmiz. Har bir dars real loyihalar va topshiriqlar ustida ishlash bilan kechadi.
                     </p>
                 </div>
 
-                <div class="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/10 border border-white/10 backdrop-blur-sm hover:bg-white/15 hover:border-white/20 hover:shadow-xl transition-all" data-aos="fade-up">
+                <div class="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/10 border border-white/10 backdrop-blur-sm hover:bg-white/15 hover:border-white/20 hover:shadow-xl transition-all">
                     <div class="w-10 sm:w-14 h-10 sm:h-14 rounded-xl sm:rounded-2xl bg-white/10 text-brand-300 flex items-center justify-center text-lg sm:text-2xl mb-3 sm:mb-6">
                         <i class="fa-solid fa-user-tie"></i>
                     </div>
                     <h4 class="text-[15px] sm:text-xl font-bold mb-1.5 sm:mb-3 leading-tight sm:leading-normal text-white">Mentoring & Yordam</h4>
-                    <p class="text-white/75 text-[11px] sm:text-sm leading-relaxed" data-aos="fade-up" data-aos-delay="100">
+                    <p class="text-white/75 text-[11px] sm:text-sm leading-relaxed">
                         Darsdan tashqari vaqtlarda ham assisstant mentorlarimiz sizning savollaringizga javob berishga tayyor.
                     </p>
                 </div>
 
-                <div class="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/10 border border-white/10 backdrop-blur-sm hover:bg-white/15 hover:border-white/20 hover:shadow-xl transition-all" data-aos="fade-up">
+                <div class="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-white/10 border border-white/10 backdrop-blur-sm hover:bg-white/15 hover:border-white/20 hover:shadow-xl transition-all">
                     <div class="w-10 sm:w-14 h-10 sm:h-14 rounded-xl sm:rounded-2xl bg-white/10 text-brand-300 flex items-center justify-center text-lg sm:text-2xl mb-3 sm:mb-6">
                         <i class="fa-solid fa-briefcase"></i>
                     </div>
                     <h4 class="text-[15px] sm:text-xl font-bold mb-1.5 sm:mb-3 leading-tight sm:leading-normal text-white">Karyera Markazi</h4>
-                    <p class="text-white/75 text-[11px] sm:text-sm leading-relaxed" data-aos="fade-up" data-aos-delay="100">
+                    <p class="text-white/75 text-[11px] sm:text-sm leading-relaxed">
                         Bitiruvchilarimizga rezyume tayyorlash, intervyularga hozirlik ko'rish va ishga joylashishda yordam beramiz.
                     </p>
                 </div>
@@ -805,7 +803,7 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8" id="courseGrid">
-                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -831,7 +829,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -857,7 +855,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -883,7 +881,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -909,7 +907,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card lang glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card lang glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -935,7 +933,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card design glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card design glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -961,7 +959,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card design glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card design glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -987,7 +985,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -1013,7 +1011,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -1039,7 +1037,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card design glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card design glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -1065,7 +1063,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card design glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card design glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -1091,7 +1089,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card lang glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card lang glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -1117,7 +1115,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -1143,7 +1141,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col" data-aos="fade-up">
+                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
@@ -1192,7 +1190,7 @@
             </div>
 
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8">
-                <div class="text-center group" data-aos="fade-up">
+                <div class="text-center group">
                     <div class="relative w-20 sm:w-40 h-20 sm:h-40 mx-auto rounded-full overflow-hidden mb-2 sm:mb-4 ring-2 sm:ring-4 ring-blue-500/20 group-hover:ring-blue-500 transition-all">
                         <img src="images/Backend%20dasturchi.png" alt="Ulug'bek Abdulazizov - Backend dasturchisi" class="w-full h-full object-cover">
                     </div>
@@ -1201,7 +1199,7 @@
                     <p class="text-[9px] sm:text-xs leading-tight sm:leading-normal text-slate-500 dark:text-slate-400">5+ yillik xalqaro tajribaga ega dasturchi</p>
                 </div>
 
-                <div class="text-center group" data-aos="fade-up">
+                <div class="text-center group">
                     <div class="relative w-20 sm:w-40 h-20 sm:h-40 mx-auto rounded-full overflow-hidden mb-2 sm:mb-4 ring-2 sm:ring-4 ring-blue-500/20 group-hover:ring-blue-500 transition-all">
                         <img src="images/Frontend%20dasturchi.png" alt="Qodirov Azizbek - Frontend dasturchisi" class="w-full h-full object-cover">
                     </div>
@@ -1210,7 +1208,7 @@
                     <p class="text-[9px] sm:text-xs leading-tight sm:leading-normal text-slate-500 dark:text-slate-400">600+ o'quvchilarga ta'lim bergan</p>
                 </div>
 
-                <div class="text-center group" data-aos="fade-up">
+                <div class="text-center group">
                     <div class="relative w-20 sm:w-40 h-20 sm:h-40 mx-auto rounded-full overflow-hidden mb-2 sm:mb-4 ring-2 sm:ring-4 ring-blue-500/20 group-hover:ring-blue-500 transition-all">
                         <img src="images/Grafik%20dizayner.png" alt="Maxmudov Salohiddin - Grafik dizayner" class="w-full h-full object-cover scale-110 origin-top">
                     </div>
@@ -1219,7 +1217,7 @@
                     <p class="text-[9px] sm:text-xs leading-tight sm:leading-normal text-slate-500 dark:text-slate-400">4+ yillik tajribaga ega grafik dizayner, katta loyihalarda ish yuritib kelmoqda</p>
                 </div>
 
-                <div class="text-center group" data-aos="fade-up">
+                <div class="text-center group">
                     <div class="relative w-20 sm:w-40 h-20 sm:h-40 mx-auto rounded-full overflow-hidden mb-2 sm:mb-4 ring-2 sm:ring-4 ring-blue-500/20 group-hover:ring-blue-500 transition-all">
                         <img src="images/AI%20mutahasisi.jpg" alt="Ikromov Ozodbek - AI va Frontend mutaxassisi" class="w-full h-full object-cover">
                     </div>
@@ -1236,10 +1234,10 @@
     <section id="contact" class="py-12 sm:py-20">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12">
-                <div class="lg:col-span-5" data-aos="fade-right">
+                <div class="lg:col-span-5">
                     <h2 class="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-2">Bog'lanish</h2>
                     <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mb-4 sm:mb-6 leading-tight">Savollaringiz bormi? Markazimizga tashrif buyuring!</h3>
-                    <p class="text-slate-600 dark:text-slate-300 mb-6 sm:mb-8 text-[11px] sm:text-sm leading-relaxed" data-aos="fade-up" data-aos-delay="100">
+                    <p class="text-slate-600 dark:text-slate-300 mb-6 sm:mb-8 text-[11px] sm:text-sm leading-relaxed">
                         Savollaringiz bo'lsa telefon orqali bog'lanishingiz yoki markazimizga tashrif buyurish mumkin.
                     </p>
 
@@ -1276,7 +1274,7 @@
                     </div>
                 </div>
 
-                <div class="lg:col-span-7" data-aos="fade-left">
+                <div class="lg:col-span-7">
                     <div class="glass-card p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800">
                         <h4 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-3 sm:mb-6">Bepul Konsultatsiyaga Yoziling</h4>
                         <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-4 sm:mb-6">Ma'lumotlarini qoldiring, operatorimiz 15 daqiqada bog'lanadi.</p>
@@ -1547,15 +1545,6 @@
                 showToast(error.message || 'Serverga ulanish imkoni yo\'q. Iltimos, keyinroq qayta urinib ko\'ring.', true);
             }
         }
-    </script>
-    <!-- AOS JS -->
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <script>
-        AOS.init({
-            once: true,
-            duration: 800,
-            offset: 100,
-        });
     </script>
 </body>
 </html>
