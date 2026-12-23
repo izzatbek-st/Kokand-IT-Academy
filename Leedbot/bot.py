@@ -12,7 +12,8 @@ import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
+from openpyxl.utils import get_column_letter
 
 
 BOT_DIR = Path(__file__).resolve().parent
@@ -22,6 +23,7 @@ EXCEL_FILE = PROJECT_DIR / 'Lidlar.xlsx'
 PENDING_LEADS_FILE = PROJECT_DIR / 'pending_leads.json'
 OUTBOX_DIR = PROJECT_DIR / 'telegram_outbox'
 EXCEL_BUTTON = 'Excel'
+HEADERS = ['Ism', 'Telefon', 'Kurs', 'Izoh', 'Yozilgan Sana']
 
 
 def load_settings():
@@ -98,19 +100,26 @@ def process_outbox():
 
 
 def create_excel_export():
-    """Include pending leads if the original workbook is still open in Office."""
-    if not PENDING_LEADS_FILE.exists():
-        return EXCEL_FILE, False
-    try:
-        pending_leads = json.loads(PENDING_LEADS_FILE.read_text(encoding='utf-8'))
-    except (OSError, json.JSONDecodeError):
+    """Build a temporary workbook only when the Excel button is pressed."""
+    if PENDING_LEADS_FILE.exists():
+        try:
+            pending_leads = json.loads(PENDING_LEADS_FILE.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError):
+            pending_leads = []   
+    else:
         pending_leads = []
-    if not pending_leads:
-        return EXCEL_FILE, False
 
-    workbook = load_workbook(EXCEL_FILE)
+    workbook = load_workbook(EXCEL_FILE) if EXCEL_FILE.exists() else Workbook()
     worksheet = workbook.active
+    if worksheet.title == 'Sheet':
+        worksheet.title = 'Lidlar'
+    for index, header in enumerate(HEADERS, start=1):
+        worksheet[f'{get_column_letter(index)}1'] = header
+    worksheet.column_dimensions['E'].width = 22
+
     for lead in pending_leads:
+        if not isinstance(lead, dict):
+            continue
         worksheet.append([
             lead.get('name', ''),
             lead.get('phone', ''),
@@ -123,15 +132,11 @@ def create_excel_export():
     os.close(file_descriptor)
     export_file = Path(temporary_path)
     workbook.save(export_file)
-    return export_file, True
+    return export_file, True, pending_leads
 
 
 def send_excel(chat_id):
-    if not EXCEL_FILE.exists():
-        send_message(chat_id, 'Hozircha royxatlar fayli mavjud emas.')
-        return
-
-    export_file, is_temporary_export = create_excel_export()
+    export_file, is_temporary_export, pending_leads = create_excel_export()
     document = export_file.read_bytes()
 
     boundary = f'----LeadBot{uuid.uuid4().hex}'
@@ -167,6 +172,20 @@ def send_excel(chat_id):
             result = json.loads(response.read().decode('utf-8'))
         if not result.get('ok'):
             raise RuntimeError('Excel file was not sent.')
+        if pending_leads and PENDING_LEADS_FILE.exists():
+            remaining = json.loads(PENDING_LEADS_FILE.read_text(encoding='utf-8'))
+            if not isinstance(remaining, list):
+                remaining = []
+            for sent_lead in pending_leads:
+                if sent_lead in remaining:
+                    remaining.remove(sent_lead)
+            if remaining:
+                PENDING_LEADS_FILE.write_text(
+                    json.dumps(remaining, ensure_ascii=False),
+                    encoding='utf-8',
+                )
+            else:
+                PENDING_LEADS_FILE.unlink()
     finally:
         if is_temporary_export:
             export_file.unlink(missing_ok=True)

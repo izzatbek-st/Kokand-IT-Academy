@@ -47,18 +47,6 @@ def load_environment():
 load_environment()
 
 
-def ensure_excel_file():
-    if EXCEL_FILE.exists():
-        return
-
-    workbook = Workbook()
-    worksheet = workbook.active
-    worksheet.title = 'Lidlar'
-    for index, header in enumerate(HEADERS, start=1):
-        worksheet[f'{get_column_letter(index)}1'] = header
-    workbook.save(EXCEL_FILE)
-
-
 def load_pending_leads():
     if not PENDING_LEADS_FILE.exists():
         return []
@@ -76,30 +64,24 @@ def save_pending_leads(leads):
     temporary_file.replace(PENDING_LEADS_FILE)
 
 
-def save_leads_to_excel(leads):
-    ensure_excel_file()
-    workbook = load_workbook(EXCEL_FILE)
-    worksheet = workbook.active
-    for lead in leads:
-        worksheet.append([
-            lead['name'], lead['phone'], lead['course'], lead['note'], lead['submitted_at'],
-        ])
-    workbook.save(EXCEL_FILE)
-
-
 def persist_lead(lead):
-    """Save to Excel, or keep it in a local queue while Office has the file open."""
+    """Queue a lead until an Excel export is requested."""
     with LEAD_LOCK:
         pending_leads = load_pending_leads()
-        try:
-            save_leads_to_excel([*pending_leads, lead])
-        except PermissionError:
-            save_pending_leads([*pending_leads, lead])
-            return False
-
-        if PENDING_LEADS_FILE.exists():
-            PENDING_LEADS_FILE.unlink()
+        save_pending_leads([*pending_leads, lead])
         return True
+
+
+def clear_pending_leads(sent_leads):
+    with LEAD_LOCK:
+        remaining = load_pending_leads()
+        for sent_lead in sent_leads:
+            if sent_lead in remaining:
+                remaining.remove(sent_lead)
+        if remaining:
+            save_pending_leads(remaining)
+        elif PENDING_LEADS_FILE.exists():
+            PENDING_LEADS_FILE.unlink()
 
 
 def queue_telegram_lead(lead):
@@ -177,14 +159,19 @@ def process_telegram_outbox():
 
 
 def create_excel_export():
-    if not EXCEL_FILE.exists():
-        return None
+    workbook = load_workbook(EXCEL_FILE) if EXCEL_FILE.exists() else Workbook()
+    worksheet = workbook.active
+    if worksheet.title == 'Sheet':
+        worksheet.title = 'Lidlar'
+    for index, header in enumerate(HEADERS, start=1):
+        worksheet[f'{get_column_letter(index)}1'] = header
+    worksheet.column_dimensions['E'].width = 22
 
-    workbook = load_workbook(EXCEL_FILE)
-    for lead in load_pending_leads():
+    pending_leads = load_pending_leads()
+    for lead in pending_leads:
         if not isinstance(lead, dict):
             raise ValueError('Invalid pending lead record.')
-        workbook.active.append([
+        worksheet.append([
             lead.get('name', ''),
             lead.get('phone', ''),
             lead.get('course', ''),
@@ -194,15 +181,11 @@ def create_excel_export():
 
     file_contents = BytesIO()
     workbook.save(file_contents)
-    return file_contents.getvalue()
+    return file_contents.getvalue(), pending_leads
 
 
 def send_telegram_excel(chat_id):
-    document = create_excel_export()
-    if document is None:
-        send_telegram_message(chat_id, 'Hozircha royxatlar fayli mavjud emas.')
-        return
-
+    document, sent_leads = create_excel_export()
     token = os.getenv('TELEGRAM_BOT_TOKEN')
     if not token:
         raise RuntimeError('Telegram bot token is missing.')
@@ -237,6 +220,7 @@ def send_telegram_excel(chat_id):
         result = json.loads(response.read().decode('utf-8'))
     if not result.get('ok'):
         raise RuntimeError('Telegram rejected the Excel file.')
+    clear_pending_leads(sent_leads)
 
 
 def handle_telegram_update(update):
@@ -304,7 +288,7 @@ def submit_lead():
     }
 
     try:
-        excel_saved = persist_lead(lead)
+        persist_lead(lead)
         queue_telegram_lead(lead)
         telegram_sent = process_telegram_outbox()
     except (OSError, ValueError, KeyError):
@@ -316,10 +300,8 @@ def submit_lead():
 
     if not telegram_sent:
         message = 'Sorov saqlandi, lekin Telegram xabari yuborilmadi; keyinroq qayta uriniladi.'
-    elif excel_saved:
-        message = 'Sorov qabul qilindi va admin botiga yuborildi.'
     else:
-        message = 'Sorov botga yuborildi. Excel fayli ochiq, shu sababli royxatga keyin qoshiladi.'
+        message = 'Sorov qabul qilindi va admin botiga yuborildi.'
     return jsonify({'success': True, 'message': message})
 
 
