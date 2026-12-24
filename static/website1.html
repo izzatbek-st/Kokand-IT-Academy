@@ -204,8 +204,8 @@
         }
         @media (min-width: 1280px) {
             .hero-header-container.hero-header-container {
-                width: 100%;
-                max-width: none;
+                width: calc(100% - 48px);
+                max-width: 1240px;
                 height: 76px;
                 padding-right: 40px;
                 padding-left: 40px;
@@ -226,17 +226,17 @@
                 font-size: 13px;
             }
             .hero-content-container.hero-content-container {
-                width: 100%;
-                max-width: none;
-                padding-right: 40px;
-                padding-left: 40px;
+                width: calc(100% - 48px);
+                max-width: 1240px;
+                padding-right: 32px;
+                padding-left: 32px;
             }
             .hero-section.hero-section {
                 padding-top: 84px;
             }
             .hero-content-grid.hero-content-grid {
-                grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-                gap: 24px;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 32px;
             }
             .hero-intake-pill.hero-intake-pill {
                 margin-bottom: 22px;
@@ -244,13 +244,13 @@
                 font-size: 12px;
             }
             .hero-title.hero-title {
-                margin-bottom: 24px;
-                font-size: clamp(68px, 4.8vw, 76px);
+                margin-bottom: 22px;
+                font-size: clamp(52px, 4vw, 62px);
             }
             .hero-description.hero-description {
                 max-width: 640px;
                 margin-bottom: 26px;
-                font-size: 18px;
+                font-size: 16px;
             }
             .hero-actions.hero-actions {
                 gap: 14px;
@@ -284,9 +284,9 @@
                 font-size: 22px;
             }
             .hero-visual-stage.hero-visual-stage {
-                width: 100%;
-                max-width: 680px;
-                height: clamp(600px, 42vw, 660px);
+                width: min(100%, 560px);
+                max-width: 560px;
+                height: clamp(500px, 40vw, 580px);
             }
             .hero-circuit-svg.hero-circuit-svg {
                 width: 108%;
