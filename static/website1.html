@@ -44,6 +44,10 @@
         }
     </script>
     <style>
+        :root {
+            --header-height: 66px;
+            scroll-padding-top: var(--header-height);
+        }
         .glass-card {
             background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(12px);
@@ -348,6 +352,53 @@
         .dark .hero-stat-card {
             background: rgba(30, 41, 59, 0.78);
             border-color: rgba(48, 95, 58, 0.7);
+        }
+        @media (min-width: 1024px) {
+            :root {
+                --header-height: 78px;
+            }
+            .hero-section.hero-section {
+                display: flex;
+                min-height: calc(100svh - var(--header-height));
+                align-items: center;
+                padding-block: clamp(20px, 4svh, 36px);
+            }
+            .hero-visual-stage.hero-visual-stage {
+                height: clamp(360px, min(40vw, calc(100svh - 200px)), 580px);
+            }
+            #journey,
+            #about,
+            #courses,
+            #teachers,
+            #contact {
+                min-height: calc(100svh - var(--header-height));
+                padding-block: clamp(18px, 3svh, 28px);
+            }
+            #journey,
+            #about,
+            #teachers,
+            #contact {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+            #journey .max-w-3xl {
+                margin-bottom: clamp(12px, 2svh, 20px);
+            }
+            #journeyViewer iframe {
+                height: clamp(360px, 52svh, 440px);
+            }
+            #teachers > div > .text-center.max-w-3xl {
+                margin-bottom: clamp(20px, 3svh, 28px);
+            }
+            #teachers > div > .text-center.group {
+                margin-bottom: clamp(16px, 2.5svh, 24px);
+            }
+            #teachers .relative.w-24,
+            #teachers .relative.w-20 {
+                width: clamp(100px, 16svh, 128px);
+                height: clamp(100px, 16svh, 128px);
+            }
         }
         #journeyViewer:fullscreen {
             display: grid;
@@ -764,6 +815,7 @@
 
     <!-- About Section -->
     <section id="about" class="relative overflow-hidden py-12 sm:py-20 bg-gradient-to-br from-brand-900 via-brand-800 to-brand-900 text-white">
+        <span id="features" class="absolute inset-x-0 top-0" aria-hidden="true"></span>
         <div aria-hidden="true" class="absolute -top-32 -right-20 h-96 w-96 rounded-full bg-brand-500/20 blur-3xl"></div>
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
