@@ -366,7 +366,6 @@
             .hero-visual-stage.hero-visual-stage {
                 height: clamp(360px, min(40vw, calc(100svh - 200px)), 580px);
             }
-            #journey,
             #about,
             #courses,
             #teachers,
@@ -374,16 +373,12 @@
                 min-height: calc(100svh - var(--header-height));
                 padding-block: clamp(18px, 3svh, 28px);
             }
-            #journey,
             #about,
             #teachers,
             #contact {
                 display: flex;
                 flex-direction: column;
                 justify-content: center;
-            }
-            #journey .max-w-3xl {
-                margin-bottom: clamp(12px, 2svh, 20px);
             }
             #journeyViewer iframe {
                 height: clamp(360px, 52svh, 440px);
@@ -416,6 +411,36 @@
             height: 100%;
             max-width: 1440px;
             border-radius: 1rem;
+        }
+        .journey-open {
+            overflow: hidden;
+        }
+        .journey-open #toast {
+            z-index: 120;
+        }
+        .journey-overlay:not(.hidden) {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 1rem;
+            background: rgba(2, 6, 23, 0.96);
+        }
+        .journey-overlay #journeyViewer {
+            width: min(100%, 1440px);
+            height: min(82svh, 800px);
+            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+        }
+        .journey-overlay #journeyViewer iframe {
+            width: 100%;
+            height: 100%;
+        }
+        .journey-close-button {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            z-index: 40;
         }
         @keyframes hero-float {
             0%, 100% {
@@ -546,9 +571,204 @@
                 animation: none;
             }
         }
+        .landing-promo {
+            background: linear-gradient(90deg, #264a2e, #397149 50%, #264a2e);
+        }
+        .landing-promo-link {
+            color: #d1fae5;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        .landing-hero-title {
+            max-width: 740px;
+            font-size: clamp(2.5rem, 4.3vw, 3.75rem);
+            letter-spacing: -0.055em;
+        }
+        .landing-hero-word-slot {
+            display: inline-grid;
+            white-space: nowrap;
+            vertical-align: baseline;
+        }
+        .landing-hero-word-slot::after {
+            content: attr(data-reserve);
+            grid-area: 1 / 1;
+            padding-right: 0.08em;
+            border-right: 3px solid transparent;
+            visibility: hidden;
+        }
+        .landing-hero-accent {
+            grid-area: 1 / 1;
+            justify-self: start;
+            width: max-content;
+            color: #43804c;
+            white-space: nowrap;
+            border-right: 3px solid currentColor;
+            padding-right: 0.08em;
+            animation: landing-caret 1s step-end infinite;
+        }
+        @keyframes landing-caret {
+            50% { border-color: transparent; }
+        }
+        .dark .landing-hero-accent {
+            color: #86efac;
+        }
+        .landing-hero-description {
+            max-width: 620px;
+            font-size: clamp(0.95rem, 1.5vw, 1.2rem);
+            line-height: 1.7;
+        }
+        .landing-hero-actions {
+            margin-bottom: 2rem;
+        }
+        .landing-hero-primary {
+            background: linear-gradient(135deg, #43804c, #22a35a);
+        }
+        .landing-hero-primary:hover {
+            box-shadow: 0 14px 28px -14px rgba(34, 163, 90, 0.75);
+        }
+        .landing-hero-stats {
+            max-width: 720px;
+        }
+        .landing-hero-visual {
+            min-height: 490px;
+            max-width: 640px;
+        }
+        @media (min-width: 1024px) {
+            .hero-section.hero-section {
+                min-height: calc(100svh - var(--header-height) - 34px);
+            }
+            .hero-content-grid.hero-content-grid {
+                gap: clamp(32px, 3vw, 48px);
+            }
+            .hero-visual-stage.hero-visual-stage {
+                width: min(100%, 640px);
+                max-width: 640px;
+                height: clamp(500px, 44vw, 640px);
+            }
+            .hero-stat-card.hero-stat-card {
+                height: 84px;
+                padding: 14px 16px;
+            }
+            .hero-stat-label.hero-stat-label {
+                font-size: 11px;
+            }
+            .hero-stat-value.hero-stat-value {
+                font-size: 24px;
+            }
+            .hero-header-container.hero-header-container {
+                height: 72px;
+            }
+            .hero-header-container nav {
+                font-size: 15px;
+            }
+            .hero-header-brand-name.hero-header-brand-name {
+                font-size: 19px;
+            }
+            .hero-header-cta.hero-header-cta {
+                padding: 11px 18px;
+                font-size: 14px;
+            }
+        }
+        @media (min-width: 1280px) {
+            .hero-header-container.hero-header-container {
+                height: 80px;
+            }
+            .hero-header-logo.hero-header-logo {
+                width: 52px;
+                height: 52px;
+            }
+            .hero-header-brand-name.hero-header-brand-name {
+                font-size: 20px;
+            }
+        }
+        .hero-circuit-svg,
+        .hero-visual-backplate,
+        .hero-cube,
+        .hero-sphere,
+        .portrait-orbit-track,
+        .hero-code-label.hero-code-label,
+        .hero-portrait-panel::before {
+            display: none;
+        }
+        .hero-portrait-panel {
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            background: #dfeee4;
+            box-shadow: 0 24px 55px rgba(38, 74, 46, 0.22);
+            animation: none;
+            transform: rotate(-2deg);
+        }
+        .landing-hero-caption {
+            position: absolute;
+            right: 1.5rem;
+            bottom: 1.5rem;
+            left: 1.5rem;
+            z-index: 20;
+            color: #fff;
+            text-align: left;
+        }
+        .hero-education-badge.hero-education-badge {
+            top: 2%;
+            right: 0;
+        }
+        .hero-portrait-image {
+            -webkit-mask-image: none;
+            mask-image: none;
+        }
+        .landing-hero-float {
+            position: absolute;
+            z-index: 30;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 1rem;
+            background: rgba(255, 255, 255, 0.94);
+            box-shadow: 0 18px 38px rgba(15, 31, 23, 0.16);
+            color: #1d2b22;
+        }
+        .dark .landing-hero-float {
+            border-color: rgba(71, 85, 105, 0.85);
+            background: rgba(15, 23, 42, 0.94);
+            color: #e8f2ec;
+        }
+        .landing-hero-code {
+            right: -1%;
+            bottom: 2%;
+            z-index: 30;
+            width: min(250px, 63%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 1rem;
+            background: #102018;
+            box-shadow: 0 18px 40px rgba(15, 31, 23, 0.32);
+            color: #d1fae5;
+            font: 12px/1.7 Consolas, monospace;
+        }
+        .landing-hero-code .code-keyword {
+            color: #86efac;
+        }
+        .landing-hero-code .code-string {
+            color: #fde68a;
+        }
+        @media (max-width: 639px) {
+            .landing-hero-visual {
+                min-height: 390px;
+            }
+            .landing-hero-code {
+                right: 0;
+                bottom: 0;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .landing-hero-accent {
+                animation: none;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-300">
+
+    <div class="landing-promo px-3 py-2 text-center text-xs font-medium text-white sm:text-sm">
+        <span class="font-bold text-emerald-200">2027-yilgi qabul ochiq.</span>
+        Birinchi sinov darsi bepul —
+        <button type="button" onclick="openModal('Sinov darsi')" class="landing-promo-link font-semibold">joyingizni hoziroq band qiling</button>
+    </div>
 
     <!-- Navigation Header -->
     <header class="sticky top-0 z-40 w-full glass-card border-b border-slate-200 dark:border-slate-800">
@@ -569,7 +789,7 @@
                 <a href="#about" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">Biz haqimizda</a>
                 <a href="#courses" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">Kurslar</a>
                 <a href="#features" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">Afzalliklar</a>
-                <a href="#journey" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">3D sayohat</a>
+                <button type="button" onclick="openJourney(event)" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">3D sayohat</button>
                 <a href="#teachers" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">O'qituvchilar</a>
                 <a href="#contact" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">Aloqa</a>
             </nav>
@@ -606,7 +826,7 @@
                 <a href="#about" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Biz haqimizda</a>
                 <a href="#courses" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Kurslar</a>
                 <a href="#features" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Afzalliklar</a>
-                <a href="#journey" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">3D sayohat</a>
+                <button type="button" onclick="openJourney(event)" class="px-3 py-2 rounded-lg text-left hover:bg-slate-100 dark:hover:bg-slate-800">3D sayohat</button>
                 <a href="#teachers" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">O'qituvchilar</a>
                 <a href="#contact" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Aloqa</a>
                 <button onclick="openModal('Umumiy')" class="w-full py-2.5 sm:py-3 rounded-xl bg-brand-600 text-white font-semibold shadow-md">
@@ -625,34 +845,28 @@
                 <div class="hero-copy text-center lg:text-left">
                     <div class="hero-intake-pill mb-5 inline-flex items-center space-x-2 rounded-full border border-brand-200 bg-brand-50/80 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-brand-700 dark:border-brand-800 dark:bg-brand-950/60 dark:text-brand-300">
                         <span class="w-2 h-2 rounded-full bg-brand-600 animate-pulse"></span>
-                        <span>2026-yilgi Qabul Ochiq!</span>
+                        <span>Kelajagingiz uchun yangi imkoniyat</span>
                     </div>
                     
-                    <h1 class="hero-title mb-6 text-3xl font-extrabold leading-[1.08] tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-[3rem]">
-                        Kokand IT Academy<br class="hidden lg:inline">
-                        kasblarini<br class="hidden lg:inline">
-                        <span class="hero-accent gradient-text">professionallardan
-                            <svg aria-hidden="true" class="hero-accent-spark" viewBox="0 0 30 30" fill="none">
-                                <path d="M7 20 2 24M15 14l-2 8M22 9l-5 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-                            </svg>
-                        </span><br class="hidden lg:inline">
-                        o'rganing!
+                    <h1 class="landing-hero-title mb-5 font-extrabold leading-[1.08] text-slate-900 dark:text-white">
+                        Bugun <span class="landing-hero-word-slot" data-reserve="dasturlashni"><span class="landing-hero-accent" id="heroRotatingWord" aria-live="off">dasturlashni</span></span> o'rganing,<br class="hidden sm:inline">
+                        kelajakni yarating
                     </h1>
                     
-                    <p class="hero-description mx-auto mb-7 max-w-[520px] text-slate-600 dark:text-slate-300 lg:mx-0">
-                        Zamonaviy bilimlarni amaliyotda qo'llang va IT, xorijiy tillar hamda dizayn sohasida yuqori daromadli mutaxassisga aylaning.
+                    <p class="landing-hero-description mx-auto mb-7 text-slate-600 dark:text-slate-300 lg:mx-0">
+                        Qo'qondagi zamonaviy akademiyada IT, xorijiy tillar va dizaynni amaliy loyihalar orqali o'rganing. Birinchi qadamni ustozlar ko'magida boshlang.
                     </p>
 
-                    <div class="hero-actions mb-14 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
-                        <button onclick="openModal('Sinov darsi')" class="hero-primary-action w-full rounded-xl bg-gradient-to-r from-emerald-500 to-brand-600 px-3 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/25 transition-all hover:scale-[1.03] sm:w-auto">
+                    <div class="landing-hero-actions flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
+                        <button type="button" onclick="openModal('Sinov darsi')" class="landing-hero-primary w-full rounded-xl px-5 py-4 text-base font-bold text-white shadow-lg shadow-brand-500/25 transition-all hover:-translate-y-0.5 sm:w-auto">
                             Bepul sinov darsiga yozilish <i class="fa-solid fa-arrow-right ml-2"></i>
                         </button>
-                        <a href="#courses" class="hero-secondary-action w-full rounded-xl border border-slate-300 bg-white/70 px-5 py-3 text-center text-sm font-semibold text-slate-800 transition-all hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700 sm:w-auto">
-                            Kurslarni ko'rish
-                        </a>
+                        <button id="journeyOpenButton" type="button" onclick="openJourney(event)" class="w-full rounded-xl border border-slate-300 bg-white/70 px-6 py-4 text-center text-base font-semibold text-slate-800 transition-all hover:border-brand-400 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700 sm:w-auto">
+                            <i class="fa-solid fa-play mr-2 text-brand-700 dark:text-brand-300"></i>3D sayohat
+                        </button>
                     </div>
 
-                    <div class="hero-stats grid grid-cols-3 gap-2 sm:gap-3">
+                    <div class="hero-stats landing-hero-stats grid grid-cols-3 gap-2 sm:gap-3">
                         <div class="hero-stat-card flex min-h-[66px] items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left sm:px-3.5">
                             <div>
                                 <div class="hero-stat-value text-xl font-extrabold leading-none text-slate-900 dark:text-white">200+</div>
@@ -707,16 +921,18 @@
                         <div aria-hidden="true" class="hero-visual-backplate hero-visual-backplate-back z-[1]"></div>
                         <div aria-hidden="true" class="hero-visual-backplate hero-visual-backplate-front z-[2]"></div>
 
-                        <div class="hero-portrait-panel absolute left-[24%] top-[8%] z-10 h-[82%] w-[80%] overflow-hidden rounded-[2rem]">
-                            <div aria-hidden="true" class="absolute inset-[8%] rounded-[44%_44%_20%_20%] border border-white/60 shadow-[0_0_45px_rgba(101,221,173,0.32)]"></div>
-                            <div aria-hidden="true" class="portrait-orbit-track inset-x-[5%] top-[14%] z-0 h-[68%]"></div>
-                            <div aria-hidden="true" class="portrait-orbit-track portrait-orbit-track-outer inset-x-0 top-[10%] z-0 h-[78%]"></div>
+                        <div class="hero-portrait-panel absolute left-[10%] top-[7%] z-10 h-[84%] w-[82%] overflow-hidden rounded-[2rem]">
                             <img
-                                src="images/academy-hero-portrait-cutout.png"
-                                alt="Kokand IT Academy vakili"
-                                class="hero-portrait-image absolute bottom-0 left-1/2 z-10 h-[116%] w-[105%] -translate-x-1/2 object-cover object-[20%_center] drop-shadow-[0_18px_24px_rgba(24,73,53,0.3)]"
+                                src="images/direktor-hero.jpg"
+                                alt="Kokand IT Academy direktori Erkinov Jasurbek"
+                                class="hero-portrait-image absolute inset-0 z-10 h-full w-full object-cover object-top"
                                 fetchpriority="high"
                             >
+                            <div class="landing-hero-caption">
+                                <span class="mb-1 block text-xs font-semibold uppercase tracking-wider text-emerald-200">Kokand IT Academy</span>
+                                <strong class="block text-xl">Erkinov Jasurbek</strong>
+                                <span class="text-sm text-white/80">Akademiya direktori</span>
+                            </div>
                         </div>
                         <span class="hero-code-label hero-code-html absolute rounded-lg border px-2 py-1 font-mono text-[9px] text-slate-700 shadow-sm backdrop-blur">&lt;html&gt;</span>
                         <span class="hero-code-label hero-code-data absolute rounded-lg border px-2 py-1 font-mono text-[9px] text-slate-700 shadow-sm backdrop-blur">data_science</span>
@@ -762,15 +978,12 @@
                             </span>
                         </div>
 
-                        <div class="hero-float hero-float-delayed hero-certificate-badge absolute bottom-0 left-[23%] z-30 flex w-[70%] items-center gap-2 rounded-full border border-white/90 bg-white/90 px-3 py-2 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/90 sm:px-4">
-                            <div class="hero-certificate-icon flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-brand-600 text-lg font-bold text-white shadow-inner">
-                                <i class="fa-solid fa-award"></i>
-                            </div>
-                            <div class="min-w-0 flex-1 text-left">
-                                <h4 class="text-xs font-bold text-slate-900 dark:text-white">Xalqaro Sertifikat</h4>
-                                <p class="text-[9px] leading-tight text-slate-500 dark:text-slate-400">Kursni muvaffaqiyatli tugatganlarga beriladi</p>
-                            </div>
-                            <i class="fa-solid fa-chevron-right text-xs text-brand-700 dark:text-brand-300"></i>
+                        <div aria-hidden="true" class="landing-hero-code absolute bottom-[2%] right-0 p-3.5 text-left">
+                            <span class="text-slate-400">// birinchi loyihadan</span><br>
+                            <span class="code-keyword">const</span> kelajak = <span class="code-string">"IT"</span>;<br>
+                            <span class="code-keyword">if</span> (o'rgansangiz) {<br>
+                            &nbsp;&nbsp;orzu = <span class="code-string">"maqsad"</span>;<br>
+                            }
                         </div>
                     </div>
                 </div>
@@ -778,40 +991,35 @@
         </div>
     </section>
 
-    <!-- 3D Journey Section -->
-    <section id="journey" class="relative isolate overflow-hidden py-12 sm:py-20">
-        <div aria-hidden="true" class="absolute -right-24 top-0 h-80 w-80 rounded-full bg-brand-300/20 blur-3xl"></div>
-        <div aria-hidden="true" class="absolute -left-24 bottom-0 h-80 w-80 rounded-full bg-brand-200/30 blur-3xl"></div>
-        <div class="relative mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto mb-8 max-w-3xl text-center sm:mb-12">
-                <p class="mb-2 text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">Markazimiz bo'ylab</p>
-                <h2 class="text-2xl font-extrabold leading-tight text-slate-900 dark:text-white sm:text-4xl">Kokand IT Academy 3D sayohati</h2>
-                <p class="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
-                    O'quvchining akademiyadagi yo'li bilan tanishing — xonalar, dars jarayoni va yangi imkoniyatlarni 3D hikoyada tomosha qiling.
-                </p>
-            </div>
-            <div class="mx-auto max-w-6xl rounded-[2rem] border border-brand-100/70 bg-white/80 p-3 shadow-2xl shadow-brand-900/10 backdrop-blur dark:border-brand-800/60 dark:bg-slate-800/70 sm:p-5">
-                <div id="journeyViewer" class="relative overflow-hidden rounded-3xl bg-slate-950">
-                    <iframe
-                        id="journeyFrame"
-                        src="images/kokand-it-academy%20claude.html"
-                        title="Kokand IT Academy — o'quvchining 3D ta'lim yo'li"
-                        class="block h-[420px] w-full border-0 bg-slate-950 sm:h-[480px]"
-                        loading="lazy"
-                    ></iframe>
-                    <button
-                        id="journeyFullscreenButton"
-                        type="button"
-                        aria-label="Videoni kattalashtirish"
-                        title="Videoni kattalashtirish"
-                        class="absolute left-3 top-3 z-30 flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-slate-950/70 text-white shadow-lg backdrop-blur transition hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
-                    >
-                        <i id="journeyFullscreenIcon" class="fa-solid fa-expand" aria-hidden="true"></i>
-                    </button>
-                </div>
-            </div>
+    <div id="journeyOverlay" class="journey-overlay hidden" role="dialog" aria-modal="true" aria-label="Kokand IT Academy 3D sayohati">
+        <div id="journeyViewer" class="relative overflow-hidden rounded-3xl bg-slate-950">
+            <iframe
+                id="journeyFrame"
+                src="images/kokand-it-academy%20claude.html"
+                title="Kokand IT Academy — o'quvchining 3D ta'lim yo'li"
+                class="block h-[420px] w-full border-0 bg-slate-950 sm:h-[480px]"
+                loading="lazy"
+            ></iframe>
+            <button
+                id="journeyFullscreenButton"
+                type="button"
+                aria-label="Videoni kattalashtirish"
+                title="Videoni kattalashtirish"
+                class="absolute left-3 top-3 z-30 flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-slate-950/70 text-white shadow-lg backdrop-blur transition hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+            >
+                <i id="journeyFullscreenIcon" class="fa-solid fa-expand" aria-hidden="true"></i>
+            </button>
+            <button
+                id="journeyCloseButton"
+                type="button"
+                aria-label="3D sayohatdan chiqish"
+                title="3D sayohatdan chiqish"
+                class="journey-close-button flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-slate-950/70 text-white shadow-lg backdrop-blur transition hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+            >
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
         </div>
-    </section>
+    </div>
 
     <!-- About Section -->
     <section id="about" class="relative overflow-hidden py-12 sm:py-20 bg-gradient-to-br from-brand-900 via-brand-800 to-brand-900 text-white">
@@ -1061,32 +1269,6 @@
                     <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
-                                <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-500 flex items-center justify-center text-xl">
-                                    <i class="fa-solid fa-calculator"></i>
-                                </div>
-                                <div class="flex items-center space-x-1 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium">
-                                    <i class="fa-regular fa-clock"></i>
-                                    <span>4 oy</span>
-                                </div>
-                            </div>
-                            <h4 class="text-lg sm:text-xl font-bold leading-tight sm:leading-normal text-slate-900 dark:text-white mb-2 sm:mb-3">Buxgalteriya</h4>
-                            <p class="text-sm text-slate-600 dark:text-slate-400 mb-6 line-clamp-3">
-                                1C dasturida ishlash, soliqlar, hisobotlar va moliyaviy hisob-kitoblarni amaliyot orqali noldan o'rganing.
-                            </p>
-                        </div>
-                        
-                        <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center mt-auto">
-                            <span class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate max-w-[120px] sm:max-w-[150px]">Moliyaviy savodxonlik</span>
-                            <button onclick="openModal('BUXGALTERIYA')" class="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-500/25 transition-all">
-                                Yozilish
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <div class="course-card it glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
-                    <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
-                        <div>
-                            <div class="flex justify-between items-start mb-4">
                                 <div class="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-500 flex items-center justify-center text-xl">
                                     <i class="fa-solid fa-robot"></i>
                                 </div>
@@ -1130,32 +1312,6 @@
                         <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center mt-auto">
                             <span class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate max-w-[120px] sm:max-w-[150px]">Xavfsizlik sohasi</span>
                             <button onclick="openModal('KIBERXAVFSIZLIK')" class="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-500/25 transition-all">
-                                Yozilish
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <div class="course-card design glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
-                    <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
-                        <div>
-                            <div class="flex justify-between items-start mb-4">
-                                <div class="w-12 h-12 rounded-2xl bg-yellow-500/20 text-yellow-500 flex items-center justify-center text-xl">
-                                    <i class="fa-solid fa-gamepad"></i>
-                                </div>
-                                <div class="flex items-center space-x-1 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium">
-                                    <i class="fa-regular fa-clock"></i>
-                                    <span>8 oy</span>
-                                </div>
-                            </div>
-                            <h4 class="text-lg sm:text-xl font-bold leading-tight sm:leading-normal text-slate-900 dark:text-white mb-2 sm:mb-3">Game Development</h4>
-                            <p class="text-sm text-slate-600 dark:text-slate-400 mb-6 line-clamp-3">
-                                Unity, C# va 3D modellash orqali kompyuter va mobil qurilmalar uchun zamonaviy o'yinlar yaratishni noldan o'rganing.
-                            </p>
-                        </div>
-                        
-                        <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center mt-auto">
-                            <span class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate max-w-[120px] sm:max-w-[150px]">O'yinlar yaratish</span>
-                            <button onclick="openModal('GAME DEVELOPMENT')" class="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-500/25 transition-all">
                                 Yozilish
                             </button>
                         </div>
@@ -1368,10 +1524,8 @@
                                     <option>MOBIL DASTURLASH</option>
                                     <option>GRAFIK DIZAYN</option>
                                     <option>SMM</option>
-                                    <option>BUXGALTERIYA</option>
                                     <option>ROBOTOTEXNIKA</option>
                                     <option>KIBERXAVFSIZLIK</option>
-                                    <option>GAME DEVELOPMENT</option>
                                     <option>INGLIZ TILI (CEFR/IELTS)</option>
                                     <option>DATA ANALITIKA + AI</option>
                                     <option>SUN'IY INTELLEKT</option>
@@ -1485,6 +1639,36 @@
             mobileMenu.classList.toggle('hidden');
         });
 
+        const heroRotatingWord = document.getElementById('heroRotatingWord');
+        const heroWords = ['dasturlashni', 'dizaynni', 'ingliz tilini'];
+        let heroWordIndex = 0;
+        let heroCharacterIndex = heroWords[0].length;
+        let heroDeletingWord = true;
+        let heroPause = 0;
+        function updateHeroWord() {
+            if (heroPause > 0) {
+                heroPause--;
+            } else if (heroDeletingWord) {
+                heroCharacterIndex--;
+                if (heroCharacterIndex <= 0) {
+                    heroDeletingWord = false;
+                    heroWordIndex = (heroWordIndex + 1) % heroWords.length;
+                    heroCharacterIndex = 1;
+                }
+            } else {
+                heroCharacterIndex++;
+                if (heroCharacterIndex >= heroWords[heroWordIndex].length) {
+                    heroDeletingWord = true;
+                    heroPause = 18;
+                }
+            }
+            heroRotatingWord.textContent = heroWords[heroWordIndex].slice(0, Math.max(heroCharacterIndex, 0)) || '\u00a0';
+            window.setTimeout(updateHeroWord, heroDeletingWord ? 45 : 85);
+        }
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            window.setTimeout(updateHeroWord, 1800);
+        }
+
         // Course Category Filter Function
         function filterCourses(category, event) {
             const buttons = document.querySelectorAll('.filter-btn');
@@ -1535,9 +1719,14 @@
         }
 
         const journeyViewer = document.getElementById('journeyViewer');
+        const journeyOverlay = document.getElementById('journeyOverlay');
+        const journeyOpenButton = document.getElementById('journeyOpenButton');
+        const journeyCloseButton = document.getElementById('journeyCloseButton');
         const journeyFullscreenButton = document.getElementById('journeyFullscreenButton');
         const journeyFullscreenIcon = document.getElementById('journeyFullscreenIcon');
+        let journeyWasFullscreen = false;
 
+        journeyCloseButton.addEventListener('click', closeJourney);
         journeyFullscreenButton.addEventListener('click', toggleJourneyFullscreen);
         document.addEventListener('fullscreenchange', () => {
             const isFullscreen = document.fullscreenElement === journeyViewer;
@@ -1548,7 +1737,52 @@
                 isFullscreen ? "Oddiy o'lchamga qaytarish" : 'Videoni kattalashtirish'
             );
             journeyFullscreenButton.title = isFullscreen ? "Oddiy o'lchamga qaytarish" : 'Videoni kattalashtirish';
+            if (journeyWasFullscreen && !isFullscreen) {
+                hideJourneyOverlay();
+            }
+            journeyWasFullscreen = isFullscreen;
         });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !journeyOverlay.classList.contains('hidden')) {
+                closeJourney();
+            }
+        });
+
+        function openJourney(event) {
+            event.preventDefault();
+            journeyOverlay.classList.remove('hidden');
+            document.body.classList.add('journey-open');
+            journeyCloseButton.focus();
+
+            if (journeyViewer.requestFullscreen) {
+                journeyViewer.requestFullscreen().catch((error) => {
+                    console.error('3D sayohat to\'liq ekranda ochilmadi.', error);
+                    showToast("To'liq ekran ochilmadi; sayohat oynada davom etadi.", true);
+                });
+            } else {
+                showToast("Bu brauzer to'liq ekran rejimini qo'llab-quvvatlamaydi.", true);
+            }
+        }
+
+        async function closeJourney() {
+            if (document.fullscreenElement === journeyViewer) {
+                try {
+                    await document.exitFullscreen();
+                } catch (error) {
+                    console.error('3D sayohatdan chiqish amalga oshmadi.', error);
+                    showToast("3D sayohatdan chiqib bo'lmadi.", true);
+                    return;
+                }
+            }
+            hideJourneyOverlay();
+        }
+
+        function hideJourneyOverlay() {
+            journeyOverlay.classList.add('hidden');
+            document.body.classList.remove('journey-open');
+            journeyOpenButton.focus();
+        }
 
         async function toggleJourneyFullscreen() {
             try {
