@@ -23,6 +23,7 @@ app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path='/static')
 EXCEL_FILE = PROJECT_DIR / 'Lidlar.xlsx'
 PENDING_LEADS_FILE = PROJECT_DIR / 'pending_leads.json'
 TELEGRAM_OUTBOX_DIR = PROJECT_DIR / 'telegram_outbox'
+SHEETS_OUTBOX_DIR = PROJECT_DIR / 'sheets_outbox'
 HEADERS = ['Ism', 'Telefon', 'Kurs', 'Izoh', 'Yozilgan Sana']
 LEAD_LOCK = Lock()
 
@@ -158,6 +159,43 @@ def process_telegram_outbox():
     return True
 
 
+def queue_sheets_lead(lead):
+    """Keep the lead on disk until Google Sheets confirms it."""
+    if not os.getenv('SHEETS_WEBHOOK_URL'):
+        return
+    SHEETS_OUTBOX_DIR.mkdir(exist_ok=True)
+    lead_id = uuid.uuid4().hex
+    temporary_file = SHEETS_OUTBOX_DIR / f'{lead_id}.tmp'
+    temporary_file.write_text(json.dumps({**lead, 'id': lead_id}, ensure_ascii=False), encoding='utf-8')
+    temporary_file.replace(SHEETS_OUTBOX_DIR / f'{lead_id}.json')
+
+
+def send_sheets_lead(lead):
+    """Send one lead to the Apps Script web app. The script skips repeated ids."""
+    sheets_request = Request(
+        os.environ['SHEETS_WEBHOOK_URL'],
+        data=json.dumps({**lead, 'secret': os.getenv('SHEETS_WEBHOOK_SECRET', '')}).encode('utf-8'),
+        headers={'Content-Type': 'application/json'},
+        method='POST',
+    )
+    with urlopen(sheets_request, timeout=10) as response:
+        result = json.loads(response.read().decode('utf-8'))
+    if not isinstance(result, dict) or not result.get('ok'):
+        raise RuntimeError('Google Sheets rejected the lead.')
+
+
+def process_sheets_outbox():
+    if not os.getenv('SHEETS_WEBHOOK_URL') or not SHEETS_OUTBOX_DIR.exists():
+        return
+    for lead_file in sorted(SHEETS_OUTBOX_DIR.glob('*.json'), key=lambda path: path.name):
+        try:
+            send_sheets_lead(json.loads(lead_file.read_text(encoding='utf-8')))
+            lead_file.unlink(missing_ok=True)
+        except (OSError, ValueError, KeyError, RuntimeError):
+            app.logger.exception('Google Sheets delivery failed; it remains queued')
+            return
+
+
 def create_excel_export():
     workbook = load_workbook(EXCEL_FILE) if EXCEL_FILE.exists() else Workbook()
     worksheet = workbook.active
@@ -266,13 +304,13 @@ def serve_file_download(filename):
 @app.route('/submit', methods=['POST'])
 def submit_lead():
     data = request.get_json(silent=True)
-    if not data:
+    if not isinstance(data, dict) or not data:
         return jsonify({'success': False, 'message': 'Malumotlar topilmadi.'}), 400
 
-    name = data.get('name', '').strip()
-    phone = data.get('phone', '').strip()
-    course = data.get('course', '').strip()
-    note = data.get('note', '').strip()
+    name = str(data.get('name') or '').strip()
+    phone = str(data.get('phone') or '').strip()
+    course = str(data.get('course') or '').strip()
+    note = str(data.get('note') or '').strip()
     if not name or not phone or not course:
         return jsonify({
             'success': False,
@@ -290,6 +328,8 @@ def submit_lead():
     try:
         persist_lead(lead)
         queue_telegram_lead(lead)
+        queue_sheets_lead(lead)
+        process_sheets_outbox()
         telegram_sent = process_telegram_outbox()
     except (OSError, ValueError, KeyError):
         app.logger.exception('Lead could not be saved')
@@ -299,9 +339,9 @@ def submit_lead():
         }), 500
 
     if not telegram_sent:
-        message = 'Sorov saqlandi, lekin Telegram xabari yuborilmadi; keyinroq qayta uriniladi.'
+        message = "So'rovingiz saqlandi. Tez orada bog'lanamiz!"
     else:
-        message = 'Sorov qabul qilindi va admin botiga yuborildi.'
+        message = "So'rovingiz qabul qilindi. Tez orada bog'lanamiz!"
     return jsonify({'success': True, 'message': message})
 
 
@@ -321,6 +361,7 @@ def telegram_webhook():
         return jsonify({'success': False}), 400
 
     process_telegram_outbox()
+    process_sheets_outbox()
     try:
         handle_telegram_update(update)
     except (OSError, ValueError, KeyError, RuntimeError, HTTPError, URLError, TimeoutError):

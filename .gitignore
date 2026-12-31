@@ -6,3 +6,4 @@ __pycache__/
 Lidlar.xlsx
 pending_leads.json
 telegram_outbox/
+sheets_outbox/
