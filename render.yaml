@@ -3,7 +3,7 @@ services:
     name: it-academy-app
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --chdir app app:app --bind 0.0.0.0:$PORT
+    startCommand: gunicorn --chdir app app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4
     envVars:
       - key: PYTHON_VERSION
         value: 3.10.0
@@ -16,4 +16,6 @@ services:
       - key: SHEETS_WEBHOOK_URL
         sync: false
       - key: SHEETS_WEBHOOK_SECRET
+        sync: false
+      - key: SHEETS_VIEW_URL
         sync: false

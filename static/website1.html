@@ -611,11 +611,11 @@
                         <form id="contactForm" onsubmit="handleContactSubmit(event)" class="space-y-4">
                             <div>
                                 <label for="contactName" class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Ismingiz</label>
-                                <input type="text" id="contactName" required placeholder="Masalan: Ali Valiyev" class="field">
+                                <input type="text" id="contactName" maxlength="100" required placeholder="Masalan: Ali Valiyev" class="field">
                             </div>
                             <div>
                                 <label for="contactPhone" class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Telefon raqamingiz</label>
-                                <input type="tel" id="contactPhone" required placeholder="+998 (90) 123-45-67" class="field">
+                                <input type="tel" id="contactPhone" maxlength="30" required placeholder="+998 (90) 123-45-67" class="field">
                             </div>
                             <div>
                                 <label for="contactCourse" class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Qaysi kursga qiziqyapsiz?</label>
@@ -635,7 +635,7 @@
                             </div>
                             <div>
                                 <label for="contactNote" class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Izoh yoki savollar</label>
-                                <textarea id="contactNote" placeholder="Savolingiz bo'lsa yozib qoldiring..." rows="4" class="field"></textarea>
+                                <textarea id="contactNote" maxlength="1000" placeholder="Savolingiz bo'lsa yozib qoldiring..." rows="4" class="field"></textarea>
                             </div>
                             <button type="submit" class="btn btn-green w-full gap-2">
                                 <span>Yuborish</span>
@@ -662,12 +662,12 @@
                 <input type="hidden" id="modalCourse" value="">
                 <div>
                     <label for="modalName" class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Ism va Familiyangiz</label>
-                    <input type="text" id="modalName" required placeholder="Ismingizni kiriting" class="field">
+                    <input type="text" id="modalName" maxlength="100" required placeholder="Ismingizni kiriting" class="field">
                 </div>
 
                 <div>
                     <label for="modalPhone" class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Telefon raqam</label>
-                    <input type="tel" id="modalPhone" required placeholder="+998 (90) 123-45-67" class="field">
+                    <input type="tel" id="modalPhone" maxlength="30" required placeholder="+998 (90) 123-45-67" class="field">
                 </div>
 
                 <button type="submit" class="btn btn-green w-full gap-2">
